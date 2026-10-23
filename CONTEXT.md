@@ -114,10 +114,10 @@ As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de 
   - [x] `cg-workflow`: Orquestrador ponta a ponta que compõe as 3 skills acima
 - [x] Rodar `./install.sh` para disponibilizar todas localmente
 
-### Fase 2: Expansão do Ciclo de Tarefas (Prioridade Atual)
-- [ ] Suporte a transições adicionais do Jira (`Em Progresso`, `QA / Homologação`, `Blocked`)
-- [ ] Checklist automatizado pré-commit (linters, imports não utilizados e formatação)
+### Fase 2: Expansão do Ciclo de Tarefas (Concluída)
+- [x] Suporte a transições adicionais do Jira (`Em Progresso`, `QA / Homologação`, `Blocked`)
+- [x] Checklist automatizado pré-commit (linters, imports não utilizados e formatação)
 
-### Fase 3: Skills Específicas do Ecossistema ChatGuru
+### Fase 3: Skills Específicas do Ecossistema ChatGuru (Prioridade Atual)
 - [ ] `cg-code-review`: Auditoria de padrões ChatGuru (MongoEngine `only()`, boas práticas de coleções MongoDB, queries Tornado assíncronas, Docker)
 - [ ] `cg-api-docs`: Validação e padronização de contratos e documentação de rotas
