@@ -12,6 +12,16 @@ description: >-
 
 Skill dedicada à interação padronizada com o Jira no fluxo de engenharia da ChatGuru: leitura de requisitos, auditoria de código contra critérios de aceite/BDD, documentação pós-PR e movimentação de status.
 
+## ⚡ Model Tiering & Eficiência de Contexto (CodeGraph)
+
+- **Auditoria de Requisitos e BDD (`Model: 'pro'`):** A validação semântica entre os critérios do card e o código-fonte exige alto raciocínio crítico. Deve ser executada no modelo `pro`.
+- **Ações Mecânicas Pós-PR (`Model: 'flash'`):** Operações diretas como postar comentário pós-PR (`jira_add_comment`) e transicionar status (`jira_transition`) podem ser delegadas ou executadas com modelo rápido (`flash`).
+- **Busca Cirúrgica com CodeGraph MCP:**
+  - Durante a auditoria de conformidade, baseie-se primeiro em `git status` e `git diff`.
+  - Se precisar investigar símbolos, funções chamadas, models ou rotas além das linhas visíveis no diff (em repositórios com `.codegraph/`), **use obrigatoriamente a ferramenta MCP `codegraph_explore`** (ou `codegraph explore "<símbolo ou pergunta>"` via terminal) **antes** de ler arquivos inteiros ou rodar `grep`/`find`. Isso evita carregar arquivos monolíticos inteiros e reduz drasticamente o consumo de tokens.
+
+---
+
 ## 1. Identificação do Card e Épico Pai
 
 1. **Inferência do Card ID:**
