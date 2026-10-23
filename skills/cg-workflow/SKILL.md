@@ -21,6 +21,20 @@ Meta-skill orquestradora que conecta as três skills modulares do ecossistema Ch
 
 ---
 
+## ⚡ Estratégia de Execução: Model Tiering & CodeGraph
+
+Para manter latência mínima e evitar explosão no consumo de tokens de entrada:
+
+1. **Uso do CodeGraph MCP (`codegraph_explore`):**
+   - Sempre que precisar localizar funções, verificar impactos de alterações ou inspecionar símbolos durante o workflow (em repositórios com `.codegraph/`), utilize a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"`) **antes** de `grep`/`find` ou `read_file` em arquivos grandes.
+2. **Alocação Inteligente de Modelos (`pro` vs `flash`):**
+   - **Etapa 1 (Auditoria BDD vs. Código):** Executar no agente principal (`Model: 'pro'`) — exige raciocínio crítico sobre regras de negócio.
+   - **Etapa 2 (Commits Atômicos):** Tarefa mecânica. Ao delegar para subagente (`invoke_subagent`), especificar `Model: "flash"`, limitando a análise a `git status` e `git diff`.
+   - **Etapa 3 (Preview e Publicação da PR):** Montar o preview apenas com base nos commits gerados e resumo do card (sem reler o código). Após o "Sim" do usuário, executar o push e `gh pr create` (se via subagente, `Model: "flash"`).
+   - **Etapa 4 (Comentário e Transição no Jira):** Operação direta via MCP Jira (se via subagente, `Model: "flash"`).
+
+---
+
 ## Fluxo Orquestrado em 4 Etapas
 
 ### Etapa 1: Auditoria de Requisitos (`cg-jira`)
