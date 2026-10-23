@@ -45,6 +45,122 @@ Qualquer alteração feita nos arquivos dentro deste repositório terá efeito i
 
 ---
 
+## 📖 Guia Prático de Uso e Passo a Passo
+
+Você pode acionar as skills diretamente pelo comando `/nome-da-skill` no chat ou apenas descrevendo o que deseja fazer.
+
+### Fluxo Recomendado no Dia a Dia (Ciclo de um Card)
+
+```text
+[1. Iniciar Card] ──► [2. Desenvolver + Code Review] ──► [3. Commits + PR + Jira] ──► [4. Homologação (QA)]
+   (/cg-jira)              (/cg-code-review)                 (/cg-workflow)               (/cg-jira)
+```
+
+---
+
+### Exemplos Práticos por Skill
+
+#### 1. `cg-jira` — Gerenciar Cards, Requisitos e Status
+Use no início, durante ou após o desenvolvimento para interagir com o Jira sem sair do terminal.
+
+* **Iniciar uma tarefa (cria a branch certa a partir de `development` ou do épico pai e move para *Em Progresso*):**
+  ```text
+  /cg-jira inicie o card SN-96
+  ```
+* **Validar se o código local atende todos os cenários BDD do card:**
+  ```text
+  /cg-jira valide se minhas alterações atendem os critérios do card SN-96
+  ```
+* **Enviar para QA com roteiro de testes gerado automaticamente:**
+  ```text
+  /cg-jira mova o card SN-96 para QA e adicione o roteiro de homologação
+  ```
+* **Registrar um bloqueio/impedimento:**
+  ```text
+  /cg-jira bloqueie o card SN-96 pois estamos aguardando a liberação do endpoint externo da Gupshup
+  ```
+
+---
+
+#### 2. `cg-code-review` — Revisão Técnica antes do Commit/PR
+Executa o detector de risco do CI (`.review/detect.py`) e audita regras críticas do `cg_platform` (`/tenant-scope`, `/auth-decorators`, `/pii-log`, projeção `.only()` no MongoEngine e sinais Kafka).
+
+* **Revisar as alterações atuais da branch:**
+  ```text
+  /cg-code-review
+  ```
+* **Revisar focando em um ponto específico:**
+  ```text
+  /cg-code-review verifique se as queries novas em routes_templates.py respeitam o isolamento multi-tenant e os índices do Mongo
+  ```
+
+---
+
+#### 3. `cg-git-commit` — Commits Atômicos Padronizados
+Roda os guardrails de Python e o linter do CI (`ruff`) apenas nos arquivos tocados e divide as alterações em commits atômicos em inglês (`<type>(<arquivo>): <description>`), sem menção de IA.
+
+* **Gerar e executar os commits locais:**
+  ```text
+  /cg-git-commit
+  ```
+
+---
+
+#### 4. `cg-github-pr` — Abertura Segura de Pull Request
+Monta o preview completo da PR em português (`<type>(<CARD-ID>): <Título>`) usando o template de **Feature** ou **Bug**, aponta para `development` (ou branch do épico) com `--assignee @me` e **aguarda sua confirmação ("Sim")** antes de fazer `git push` e `gh pr create`.
+
+* **Preparar e abrir a PR da branch atual:**
+  ```text
+  /cg-github-pr
+  ```
+* **Especificar a branch de um épico como base:**
+  ```text
+  /cg-github-pr abra a PR apontando para a branch do épico SN-22
+  ```
+
+---
+
+#### 5. `cg-workflow` — O "Piloto Automático" de Fim de Tarefa
+Quando você terminou de codar e quer resolver tudo de uma vez, o `cg-workflow` encadeia as 4 etapas em sequência:
+1. Audita o código contra o BDD do card no Jira (`cg-jira`);
+2. Cria os commits atômicos em inglês validados pelo linter (`cg-git-commit`);
+3. Exibe o preview da PR e aguarda seu **"Sim"** para publicar no GitHub (`cg-github-pr`);
+4. Comenta o link da PR no Jira e move o card para **Code Review** (`cg-jira`).
+
+* **Executar o fluxo completo:**
+  ```text
+  /cg-workflow finalize o card SN-96
+  ```
+
+---
+
+#### 6. `cg-api-docs` — Documentação de Rotas e Actions da API v1
+Extrai parâmetros, decorators de autenticação, status HTTP, envelopes JSON e exemplos `cURL` tanto de Flask Blueprints (`routes/routes_*.py`) quanto de actions da API pública (`POST /api/v1`).
+
+* **Documentar uma rota interna ou action da API v1:**
+  ```text
+  /cg-api-docs documente a rota modificada em routes_templates.py
+  ```
+  ```text
+  /cg-api-docs gere a documentação da action chat_archive na API v1
+  ```
+
+---
+
+## 💡 Boas Práticas de Uso
+
+1. **Use o Modelo Certo para cada Etapa (*Model Tiering*):**
+   - **Modelo `Pro` (Alto Raciocínio):** Ideal ao usar `/cg-code-review`, validar regras de negócio complexas no `/cg-jira` ou iniciar o `/cg-workflow`.
+   - **Modelo `Flash` (Alta Velocidade & Baixo Custo):** Ideal quando quiser apenas rodar `/cg-git-commit`, `/cg-github-pr` ou `/cg-api-docs` de forma isolada.
+2. **Mantenha o CodeGraph Ativo no `cg_platform`:**
+   - Todas as skills deste repositório priorizam a ferramenta MCP `codegraph_explore` para localizar símbolos, models e rotas cirurgicamente, evitando ler arquivos monolíticos inteiros e economizando milhões de tokens.
+3. **Revisão Antes do Push:**
+   - Nenhuma skill fará `git push` ou abrirá PR sem mostrar o comando exato e o corpo da descrição antes. Aproveite o preview do `cg-github-pr` para revisar se o checklist de artefatos (`one-click-to-go/dist`, `cachebuster`, `docker-compose`) foi atendido.
+4. **Commits Limpos:**
+   - Evite rodar `git add .` manualmente antes de chamar `/cg-git-commit`. Deixe que a skill inspecione o `git status` para separar cada arquivo/responsabilidade em commits atômicos independentes e barrar arquivos proibidos (`config.ini`, `.env`, `temporary/`).
+
+---
+
 ## 🛠️ Roadmap de Lapidação
 
 ### Fase 1: Modularização do Core Flow (Concluída)
