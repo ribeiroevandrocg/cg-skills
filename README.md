@@ -55,14 +55,14 @@ Qualquer alteração feita nos arquivos dentro deste repositório terá efeito i
   - [x] `cg-github-pr`: Montagem de PR, preview de segurança e execução via `gh`
   - [x] `cg-workflow`: Orquestrador ponta a ponta que compõe as 3 skills acima
 
-### Fase 2: Expansão do Ciclo de Tarefas (Jira & Qualidade)
-- [ ] Suporte a transições adicionais do Jira:
+### Fase 2: Expansão do Ciclo de Tarefas (Concluída)
+- [x] Suporte a transições adicionais do Jira:
   - Mover para `Em Progresso` no início da tarefa
   - Mover para `QA / Homologação` pós-aprovação
   - Registro de impedimentos (`Blocked`)
-- [ ] Checklist automatizado pré-commit (verificação de linters, imports não utilizados e formato)
+- [x] Checklist automatizado pré-commit (verificação de linters, imports não utilizados e formato)
 
-### Fase 3: Skills Específicas do Ecossistema ChatGuru
+### Fase 3: Skills Específicas do Ecossistema ChatGuru (Prioridade Atual)
 - [ ] `cg-code-review`: Auditoria de padrões ChatGuru (MongoEngine `only()`, boas práticas de coleções MongoDB, queries Tornado assíncronas, Docker).
 - [ ] `cg-api-docs`: Validação e padronização de contratos e documentação de rotas.
 
