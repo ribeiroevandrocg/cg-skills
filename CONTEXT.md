@@ -25,11 +25,11 @@ cg-skills/
 ├── CONTEXT.md                # Este documento de contexto para agentes de IA
 ├── install.sh                # Instalador e criador de symlinks
 └── skills/
-    ├── cg-git-jira/          # (Legado/Em migração) Versão monolítica inicial
-    ├── cg-jira/              # [Planejada] Leitura de BDD, comentários e status Jira
-    ├── cg-git-commit/        # [Planejada] Commits atômicos com escopo de arquivo
-    ├── cg-github-pr/         # [Planejada] Montagem e abertura de PRs com gh
-    └── cg-workflow/          # [Planejada] Orquestrador ponta a ponta
+    ├── cg-git-jira/          # (Legado/Compatibilidade) Versão monolítica inicial
+    ├── cg-jira/              # [Ativa] Leitura de BDD, comentários e status Jira
+    ├── cg-git-commit/        # [Ativa] Commits atômicos com escopo de arquivo
+    ├── cg-github-pr/         # [Ativa] Montagem e abertura de PRs com gh
+    └── cg-workflow/          # [Ativa] Orquestrador ponta a ponta
 ```
 
 ---
@@ -69,6 +69,24 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 
 ---
 
+## ⚡ Estratégia de Seleção de Modelo (Model Tiering & Eficiência de Custos)
+
+Para garantir máxima velocidade, precisão e redução de custos, o ecossistema adota a regra do **"Modelo Certo para a Etapa Certa"**:
+
+1. **Tarefas de Alto Raciocínio (`Model: 'pro'`):**
+   - **Onde aplicar:** `cg-jira` (interpretação de regras de negócio, conformidade de cenários BDD contra o código-fonte) e `cg-code-review` (análise arquitetural e detecção de riscos/smells).
+   - **Por quê:** Exigem raciocínio semântico profundo e capacidade crítica para evitar regressões ou omissões de requisitos.
+
+2. **Tarefas Mecânicas / Operacionais (`Model: 'flash'` ou `'flash_lite'`):**
+   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), e automações repetitivas de terminal/API.
+   - **Por quê:** São tarefas determinísticas e estruturadas. O modelo Flash responde com latência mínima e consome uma fração ínfima do custo de tokens.
+
+3. **Diretriz para Construção e Lapidação das Skills:**
+   - Na orquestração (`cg-workflow`) ou ao delegar subprocessos, instruir o uso de subagentes via `invoke_subagent` com `Model: "flash"` para as fases mecânicas (commits e montagem de PR).
+   - Reservar o modelo `pro` para validação de regras de negócio e revisão técnica.
+
+---
+
 ## 🔗 Links e Integração Local
 
 As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de execução do Antigravity CLI do usuário através do script `./install.sh`:
@@ -81,18 +99,18 @@ As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de 
 
 ## 📋 Roadmap Completo de Evolução
 
-### Fase 1: Modularização do Core Flow (Prioridade Atual)
+### Fase 1: Modularização do Core Flow (Concluída)
 - [x] Implementação da skill monolítica inicial `cg-git-jira` (validada no card `SN-96` e PR #1728)
 - [x] Repositório dedicado e versionado (`cg-skills`)
 - [x] Script de instalação automatizada (`install.sh`)
-- [ ] Separar `cg-git-jira` em skills modulares:
-  - [ ] `cg-jira`: Foco exclusivo em leitura de critérios BDD, comentários e avanço de status
-  - [ ] `cg-git-commit`: Commits atômicos em inglês com escopo de arquivo
-  - [ ] `cg-github-pr`: Montagem de PR, preview de segurança e execução via `gh`
-  - [ ] `cg-workflow`: Orquestrador ponta a ponta que compõe as 3 skills acima
-- [ ] Rodar `./install.sh` para disponibilizar todas localmente
+- [x] Separar `cg-git-jira` em skills modulares:
+  - [x] `cg-jira`: Foco exclusivo em leitura de critérios BDD, comentários e avanço de status
+  - [x] `cg-git-commit`: Commits atômicos em inglês com escopo de arquivo
+  - [x] `cg-github-pr`: Montagem de PR, preview de segurança e execução via `gh`
+  - [x] `cg-workflow`: Orquestrador ponta a ponta que compõe as 3 skills acima
+- [x] Rodar `./install.sh` para disponibilizar todas localmente
 
-### Fase 2: Expansão do Ciclo de Tarefas (Jira & Qualidade)
+### Fase 2: Expansão do Ciclo de Tarefas (Prioridade Atual)
 - [ ] Suporte a transições adicionais do Jira (`Em Progresso`, `QA / Homologação`, `Blocked`)
 - [ ] Checklist automatizado pré-commit (linters, imports não utilizados e formatação)
 
