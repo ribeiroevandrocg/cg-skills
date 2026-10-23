@@ -12,6 +12,16 @@ description: >-
 
 Skill responsável por inspecionar alterações locais, validar higiene do código e criar commits semânticos atômicos seguindo rigorosamente o padrão de engenharia da ChatGuru.
 
+## ⚡ Model Tiering & Economia de Contexto
+
+- **Modelo Recomendado (`Model: 'flash'` ou `'flash_lite'`):** A inspeção de diffs e geração de commits atômicos é uma tarefa estruturada e determinística. Quando delegada via `invoke_subagent`, utilize sempre `Model: "flash"`.
+- **Escopo Estrito de Leitura (Zero-Bloat):**
+  - Leia **exclusivamente** a saída de `git status` e `git diff` dos arquivos alterados.
+  - **NUNCA** leia arquivos inteiros não modificados nem faça buscas amplas pelo repositório apenas para gerar mensagens de commit.
+  - Caso precise pontualmente entender a assinatura ou contexto imediato de um símbolo alterado em projetos indexados (`.codegraph/`), consulte via MCP `codegraph_explore` em vez de abrir o arquivo completo.
+
+---
+
 ## Regras Inegociáveis
 
 1. **Idioma e Formato:**
