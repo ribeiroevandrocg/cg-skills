@@ -6,19 +6,30 @@
 
 ## 🎯 Objetivo do Projeto
 
-Criar, testar, lapidar e manter um ecossistema de **skills customizadas para o time de desenvolvimento da ChatGuru**. O projeto começa como um laboratório pessoal do desenvolvedor e será futuramente disponibilizado como repositório oficial da organização no GitHub (`org-chatguru`).
+Criar, testar, lapidar e manter um ecossistema de **skills modulares customizadas para o time de desenvolvimento da ChatGuru**. O projeto começa como um laboratório pessoal do desenvolvedor e será futuramente disponibilizado como repositório oficial da organização no GitHub (`org-chatguru`).
 
 ---
 
-## 🏗️ Estrutura Atual do Repositório
+## 🏗️ Filosofia de Arquitetura: Decomposição Modular
+
+Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O projeto agora adota uma **arquitetura modular baseada no Princípio da Responsabilidade Única (SRP)**:
+
+1. **`cg-jira`**: Especializada exclusivamente no Jira (leitura de tickets, extração de critérios BDD, comentários pós-PR e transições de status).
+2. **`cg-git-commit`**: Especializada na criação de commits atômicos em inglês com escopo de arquivo e sem menção de IA.
+3. **`cg-github-pr`**: Especializada na abertura de PRs com GitHub CLI (`gh`), preview de segurança obrigatório e títulos em português com ID do card.
+4. **`cg-workflow`**: Meta-skill orquestradora que combina as 3 em um fluxo ponta a ponta quando o desenvolvedor quiser resolver tudo de uma vez.
 
 ```text
 cg-skills/
-├── README.md                 # Visão geral, catálogo e guia de instalação
+├── README.md                 # Visão geral, catálogo e roadmap
 ├── CONTEXT.md                # Este documento de contexto para agentes de IA
-├── skills/
-│   └── cg-git-jira/
-│       └── SKILL.md          # Skill do fluxo completo Git + Jira
+├── install.sh                # Instalador e criador de symlinks
+└── skills/
+    ├── cg-git-jira/          # (Legado/Em migração) Versão monolítica inicial
+    ├── cg-jira/              # [Planejada] Leitura de BDD, comentários e status Jira
+    ├── cg-git-commit/        # [Planejada] Commits atômicos com escopo de arquivo
+    ├── cg-github-pr/         # [Planejada] Montagem e abertura de PRs com gh
+    └── cg-workflow/          # [Planejada] Orquestrador ponta a ponta
 ```
 
 ---
@@ -60,18 +71,18 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 
 ## 🔗 Links e Integração Local
 
-As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de execução do Antigravity CLI do usuário:
+As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de execução do Antigravity CLI do usuário através do script `./install.sh`:
 
-- `~/.gemini/antigravity-cli/skills/cg-git-jira`  
-  ↳ `~/.agents/skills/cg-git-jira`  
-  ↳ `/Users/ribeiroevandro/workspace/chatguru/cg-skills/skills/cg-git-jira`
-
-Qualquer edição em `skills/cg-git-jira/SKILL.md` reflete instantaneamente nos agentes ativos.
+- `~/.gemini/antigravity-cli/skills/<skill-name>`  
+  ↳ `~/.agents/skills/<skill-name>`  
+  ↳ `/Users/ribeiroevandro/workspace/chatguru/cg-skills/skills/<skill-name>`
 
 ---
 
-## 📋 Próximos Passos Sugeridos
+## 📋 Próximas Tarefas do Roadmap
 
-1. Criar um script `install.sh` para facilitar a instalação para qualquer desenvolvedor do time.
-2. Adicionar suporte a outros fluxos Jira (ex: mover para `Em Progresso` no início da tarefa, mover para `QA` após aprovação).
-3. Desenvolver a próxima skill: `cg-code-review` (revisão de padrões de código específicos da ChatGuru, como queries MongoEngine, handlers Tornado/Flask e boas práticas de Docker).
+1. [ ] Extrair `cg-git-commit` de `cg-git-jira`.
+2. [ ] Extrair `cg-github-pr` de `cg-git-jira`.
+3. [ ] Extrair `cg-jira` de `cg-git-jira`.
+4. [ ] Implementar `cg-workflow` orquestrando as 3.
+5. [ ] Rodar `./install.sh` para disponibilizar todas localmente.

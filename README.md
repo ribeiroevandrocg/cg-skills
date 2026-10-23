@@ -2,20 +2,29 @@
 
 Repositório central de habilidades (*skills*) e automações para agentes de inteligência artificial (Antigravity, Claude Code, Cursor, etc.) utilizados no time de desenvolvimento da **ChatGuru**.
 
-O objetivo deste projeto é padronizar, automatizar e elevar a qualidade do fluxo de desenvolvimento (Git, Jira, Code Review, testes e padrões arquiteturais) da ChatGuru.
+O objetivo deste projeto é padronizar, automatizar e elevar a qualidade do fluxo de desenvolvimento (Git, Jira, Code Review, testes e padrões arquiteturais) da ChatGuru através de **skills modulares e reutilizáveis**.
+
+---
+
+## 🏛️ Filosofia de Arquitetura: Modularidade em Primeiro Lugar
+
+Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ecossistema `cg-skills` é estruturado no **Princípio da Responsabilidade Única**:
+
+- Cada skill executa **uma única tarefa do fluxo com excelência**.
+- O desenvolvedor pode usar skills avulsas para etapas isoladas (ex: só commitar, só auditar o card ou só abrir a PR).
+- Uma meta-skill orquestradora (`cg-workflow`) permite executar o fluxo completo de ponta a ponta quando desejado.
 
 ---
 
 ## 📦 Catálogo de Skills
 
-### 1. `cg-git-jira`
-> **Localização:** [`skills/cg-git-jira/SKILL.md`](skills/cg-git-jira/SKILL.md)
-
-Automatiza o ciclo de vida de uma tarefa Jira e fluxo Git:
-- **Leitura e Validação:** Lê o card via API do Jira, extrai cenários BDD e critérios de aceite, confrontando com o código modificado.
-- **Commits Padronizados:** Gera commits atômicos em inglês com escopo de arquivo (`feat(routes_templates): add phone filter support`).
-- **Abertura de PR Segura:** Exibe pré-visualização completa dos commits, título em português com ID do card (`feat(SN-96): ...`), descrição e comando de execução, exigindo confirmação prévia explícita.
-- **Atualização no Jira:** Comenta no card com o link da PR e avança o status da tarefa para `Code Review`.
+| Skill | Escopo | Responsabilidade Principal |
+| :--- | :--- | :--- |
+| **`cg-jira`** | Jira / Requisitos | Leitura de tickets, checagem de BDD/critérios de aceite, comentários e transição de status. |
+| **`cg-git-commit`** | Git / Commits | Geração de commits atômicos em inglês com escopo de arquivo (`feat(module): ...`) sem menções de IA. |
+| **`cg-github-pr`** | GitHub / PR | Abertura de PR com `gh`, preview obrigatório com aprovação prévia e título padronizado em português com ID. |
+| **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` em um fluxo guiado ponta a ponta. |
+| **`cg-git-jira`** *(legado)* | Monolítica | Versão inicial que agregava todas as etapas (mantida para compatibilidade durante a migração). |
 
 ---
 
@@ -23,16 +32,11 @@ Automatiza o ciclo de vida de uma tarefa Jira e fluxo Git:
 
 ### Para Antigravity CLI
 
-As skills deste repositório podem ser integradas ao Antigravity através de links simbólicos:
+O repositório inclui um instalador automático que cria os links simbólicos necessários:
 
 ```bash
-# 1. Garantir que as pastas de destino existam
-mkdir -p ~/.agents/skills
-mkdir -p ~/.gemini/antigravity-cli/skills
-
-# 2. Criar symlink da skill desejada
-ln -sf $(pwd)/skills/cg-git-jira ~/.agents/skills/cg-git-jira
-ln -sf ~/.agents/skills/cg-git-jira ~/.gemini/antigravity-cli/skills/cg-git-jira
+# Executar a partir da raiz do repositório cg-skills:
+./install.sh
 ```
 
 Qualquer alteração feita nos arquivos dentro deste repositório terá efeito imediato nas sessões do Antigravity.
@@ -41,15 +45,26 @@ Qualquer alteração feita nos arquivos dentro deste repositório terá efeito i
 
 ## 🛠️ Roadmap de Lapidação
 
-Antes de publicar e compartilhar com a equipe da ChatGuru:
-- [x] Implementação inicial da skill `cg-git-jira`
-- [x] Validação em produção (testado com sucesso no card `SN-96` e PR #1728)
-- [x] Centralização em repositório dedicado (`cg-skills`)
-- [ ] Script de instalação automática (`install.sh` / `setup.sh`)
-- [ ] Suporte a outros status de transição do Jira (ex: QA, Blocked, Done)
-- [ ] Criação de novas skills institucionais:
-  - `cg-code-review`: checklist de padrões ChatGuru (MongoDB/MongoEngine, Docker, async, etc.)
-  - `cg-api-docs`: padronização de OpenAPI/Swagger e contratos de API
+### Fase 1: Modularização do Core Flow
+- [x] Implementação da skill monolítica inicial `cg-git-jira` (validada no card `SN-96` e PR #1728)
+- [x] Repositório dedicado e versionado (`cg-skills`)
+- [x] Script de instalação automatizada (`install.sh`)
+- [ ] Separar `cg-git-jira` em skills modulares:
+  - [ ] `cg-jira`: Foco exclusivo em leitura de critérios BDD, comentários e avanço de status
+  - [ ] `cg-git-commit`: Commits atômicos em inglês com escopo de arquivo
+  - [ ] `cg-github-pr`: Montagem de PR, preview de segurança e execução via `gh`
+  - [ ] `cg-workflow`: Orquestrador ponta a ponta que compõe as 3 skills acima
+
+### Fase 2: Expansão do Ciclo de Tarefas (Jira & Qualidade)
+- [ ] Suporte a transições adicionais do Jira:
+  - Mover para `Em Progresso` no início da tarefa
+  - Mover para `QA / Homologação` pós-aprovação
+  - Registro de impedimentos (`Blocked`)
+- [ ] Checklist automatizado pré-commit (verificação de linters, imports não utilizados e formato)
+
+### Fase 3: Skills Específicas do Ecossistema ChatGuru
+- [ ] `cg-code-review`: Auditoria de padrões ChatGuru (MongoEngine `only()`, boas práticas de coleções MongoDB, queries Tornado assíncronas, Docker).
+- [ ] `cg-api-docs`: Validação e padronização de contratos e documentação de rotas.
 
 ---
 
