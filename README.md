@@ -82,10 +82,14 @@ Use no início, durante ou após o desenvolvimento para interagir com o Jira sem
 
 ---
 
-#### 2. `cg-code-review` — Revisão Técnica antes do Commit/PR
-Executa o detector de risco do CI (`.review/detect.py`) e audita regras críticas do `cg_platform` (`/tenant-scope`, `/auth-decorators`, `/pii-log`, projeção `.only()` no MongoEngine e sinais Kafka).
+#### 2. `cg-code-review` — Revisão de PR (Card Jira vs. PR) e Auditoria Técnica
+Cruza os requisitos/BDD do card no Jira com o diff da PR (`gh pr view` / `gh pr diff` e branch local) para responder se a PR entrega o que o card pede, além de rodar o detector de risco do CI (`.review/detect.py`) e auditar regras críticas do `cg_platform` (`/tenant-scope`, `/auth-decorators`, `/pii-log`, projeção `.only()` no MongoEngine e sinais Kafka).
 
-* **Revisar as alterações atuais da branch:**
+* **Revisar a PR de outro dev confrontando com o card do Jira (com a branch da PR em checkout):**
+  ```text
+  Analise o card SA-47 e a PR #1726, veja se ela entrega o que o card pede.
+  ```
+* **Revisar as alterações locais da sua própria branch antes de abrir PR:**
   ```text
   /cg-code-review
   ```
