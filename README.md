@@ -21,9 +21,11 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 | Skill | Escopo | Responsabilidade Principal |
 | :--- | :--- | :--- |
 | **`cg-jira`** | Jira / Requisitos | Leitura de tickets, checagem de BDD/critérios de aceite, comentários e transição de status. |
-| **`cg-git-commit`** | Git / Commits | Geração de commits atômicos em inglês com escopo de arquivo (`feat(module): ...`) sem menções de IA. |
+| **`cg-git-commit`** | Git / Commits | Geração de commits atômicos em inglês com escopo de arquivo (`feat(module): ...`) e checklist pré-commit sem menções de IA. |
 | **`cg-github-pr`** | GitHub / PR | Abertura de PR com `gh`, preview obrigatório com aprovação prévia e título padronizado em português com ID. |
 | **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` em um fluxo guiado ponta a ponta. |
+| **`cg-code-review`** | Qualidade / Arquitetura | Auditoria técnica nos padrões ChatGuru (Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, Kafka/SQS, `.review/detect.py`). |
+| **`cg-api-docs`** | API / Contratos | Extração, validação e padronização de documentação de rotas (`routes_*` e API Pública `/api/v1`). |
 | **`cg-git-jira`** *(legado)* | Monolítica | Versão inicial que agregava todas as etapas (mantida para compatibilidade durante a migração). |
 
 ---
@@ -62,9 +64,9 @@ Qualquer alteração feita nos arquivos dentro deste repositório terá efeito i
   - Registro de impedimentos (`Blocked`)
 - [x] Checklist automatizado pré-commit (verificação de linters, imports não utilizados e formato)
 
-### Fase 3: Skills Específicas do Ecossistema ChatGuru (Prioridade Atual)
-- [ ] `cg-code-review`: Auditoria de padrões ChatGuru (MongoEngine `only()`, boas práticas de coleções MongoDB, queries Tornado assíncronas, Docker).
-- [ ] `cg-api-docs`: Validação e padronização de contratos e documentação de rotas.
+### Fase 3: Skills Específicas do Ecossistema ChatGuru (Concluída)
+- [x] `cg-code-review`: Auditoria de padrões ChatGuru (Flask Blueprints, isolamento multi-tenant, MongoEngine `.only()`, sinais CDC Kafka/SQS, detector `.review/detect.py` do CI).
+- [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`).
 
 ---
 
