@@ -79,10 +79,23 @@ As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de 
 
 ---
 
-## 📋 Próximas Tarefas do Roadmap
+## 📋 Roadmap Completo de Evolução
 
-1. [ ] Extrair `cg-git-commit` de `cg-git-jira`.
-2. [ ] Extrair `cg-github-pr` de `cg-git-jira`.
-3. [ ] Extrair `cg-jira` de `cg-git-jira`.
-4. [ ] Implementar `cg-workflow` orquestrando as 3.
-5. [ ] Rodar `./install.sh` para disponibilizar todas localmente.
+### Fase 1: Modularização do Core Flow (Prioridade Atual)
+- [x] Implementação da skill monolítica inicial `cg-git-jira` (validada no card `SN-96` e PR #1728)
+- [x] Repositório dedicado e versionado (`cg-skills`)
+- [x] Script de instalação automatizada (`install.sh`)
+- [ ] Separar `cg-git-jira` em skills modulares:
+  - [ ] `cg-jira`: Foco exclusivo em leitura de critérios BDD, comentários e avanço de status
+  - [ ] `cg-git-commit`: Commits atômicos em inglês com escopo de arquivo
+  - [ ] `cg-github-pr`: Montagem de PR, preview de segurança e execução via `gh`
+  - [ ] `cg-workflow`: Orquestrador ponta a ponta que compõe as 3 skills acima
+- [ ] Rodar `./install.sh` para disponibilizar todas localmente
+
+### Fase 2: Expansão do Ciclo de Tarefas (Jira & Qualidade)
+- [ ] Suporte a transições adicionais do Jira (`Em Progresso`, `QA / Homologação`, `Blocked`)
+- [ ] Checklist automatizado pré-commit (linters, imports não utilizados e formatação)
+
+### Fase 3: Skills Específicas do Ecossistema ChatGuru
+- [ ] `cg-code-review`: Auditoria de padrões ChatGuru (MongoEngine `only()`, boas práticas de coleções MongoDB, queries Tornado assíncronas, Docker)
+- [ ] `cg-api-docs`: Validação e padronização de contratos e documentação de rotas
