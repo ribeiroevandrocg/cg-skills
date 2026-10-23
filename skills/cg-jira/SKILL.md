@@ -65,15 +65,20 @@ Após a abertura ou atualização de uma Pull Request:
 Sempre consulte as transições disponíveis primeiro via `jira_get_transitions` para obter o `transitionId` exato da instância antes de chamar `jira_transition`.
 
 ### 4.1. Iniciar Tarefa (`Em Progresso` / `In Progress`)
-Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-102"*):
+Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-102"* ou *"iniciar TECH-6800"*):
 1. Chame `jira_get_ticket` para ler o resumo, requisitos e identificar se há um épico pai (`parent`).
-2. Verifique a branch base correta (`origin/<EPIC_KEY>` via `git ls-remote --heads origin <EPIC_KEY>`, ou `origin/development` por padrão).
-3. Caso não esteja na branch do card, crie ou faça checkout a partir da base atualizada:
+2. Verifique se a working tree tem alterações rastreadas pendentes (`git status --porcelain --untracked-files=no`). Se houver, avise antes de trocar de branch.
+3. Determine a branch base correta:
+   - Se houver épico pai com branch de integração remota (`git ls-remote --exit-code --heads origin <EPIC_KEY>`), use `BASE="<EPIC_KEY>"`.
+   - Caso contrário, use `BASE="development"` (ou `main` apenas se o usuário indicar hotfix explícito).
+4. Sincronize a base e crie/faça checkout da branch padronizada (`<CARD-ID>` ou `<CARD-ID>-<sufixo>`):
    ```bash
-   git fetch origin <base> && git checkout -b <CARD-ID> origin/<base>
+   git fetch origin "$BASE" --quiet
+   # Se a branch já existir no origin, rastreie-a; caso contrário, crie a partir de origin/$BASE sem rastrear a base:
+   git switch -c "<CARD-ID>" --no-track "origin/$BASE"
    ```
-4. Consulte `jira_get_transitions` e mova o card para **Em Progresso** (`In Progress`) via `jira_transition`.
-5. Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
+5. Consulte `jira_get_transitions` e mova o card para **Em Progresso** (`In Progress`) via `jira_transition`.
+6. Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
 
 ### 4.2. Enviar para Revisão (`Code Review`)
 Imediatamente após abrir ou atualizar a PR:
