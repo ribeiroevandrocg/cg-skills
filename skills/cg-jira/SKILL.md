@@ -60,11 +60,33 @@ Após a abertura ou atualização de uma Pull Request:
 
 ---
 
-## 4. Transição de Status do Card
+## 4. Sub-Fluxos de Transição de Status do Card
 
-Sempre consulte as transições disponíveis primeiro via `jira_get_transitions` para obter o `transitionId` exato antes de chamar `jira_transition`:
+Sempre consulte as transições disponíveis primeiro via `jira_get_transitions` para obter o `transitionId` exato da instância antes de chamar `jira_transition`.
 
-- **Iniciar Tarefa (`Em Progresso` / `In Progress`):** Quando o desenvolvedor começar a atuar no card.
-- **Enviar para Revisão (`Code Review` — ex: ID `71`):** Imediatamente após abrir a PR e registrar o comentário com o link.
-- **Homologação (`QA` / `Homologação`):** Quando a PR for aprovada/mergeada conforme o fluxo do time.
-- **Impedimento (`Blocked`):** Caso o usuário relate bloqueio técnico ou de negócio (registre também o motivo via `jira_add_comment`).
+### 4.1. Iniciar Tarefa (`Em Progresso` / `In Progress`)
+Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-102"*):
+1. Chame `jira_get_ticket` para ler o resumo, requisitos e identificar se há um épico pai (`parent`).
+2. Verifique a branch base correta (`origin/<EPIC_KEY>` via `git ls-remote --heads origin <EPIC_KEY>`, ou `origin/development` por padrão).
+3. Caso não esteja na branch do card, crie ou faça checkout a partir da base atualizada:
+   ```bash
+   git fetch origin <base> && git checkout -b <CARD-ID> origin/<base>
+   ```
+4. Consulte `jira_get_transitions` e mova o card para **Em Progresso** (`In Progress`) via `jira_transition`.
+5. Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
+
+### 4.2. Enviar para Revisão (`Code Review`)
+Imediatamente após abrir ou atualizar a PR:
+1. Registre o comentário pós-PR (Seção 3) via `jira_add_comment` e exiba-o em bloco de citação (`>`).
+2. Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
+
+### 4.3. Enviar para Homologação (`QA` / `Homologação`)
+Quando a PR for aprovada/mergeada ou o desenvolvedor solicitar envio para QA:
+1. Adicione um comentário estruturado via `jira_add_comment` com o **Roteiro de Homologação (QA)** derivado dos Cenários BDD do card (pré-condições, passos de teste e resultado esperado) e exiba-o em bloco de citação (`>`).
+2. Consulte `jira_get_transitions` e mova o card para **QA / Homologação** via `jira_transition`.
+
+### 4.4. Registrar Impedimento (`Blocked` / `Impedido`)
+Quando o desenvolvedor relatar um bloqueio técnico, dependência externa ou dúvida de negócio:
+1. Confirme o motivo claro do bloqueio (e o card/time bloqueador, se houver).
+2. Publique um comentário detalhando o impedimento via `jira_add_comment` e exiba-o em bloco de citação (`>`).
+3. Consulte `jira_get_transitions` e mova o card para **Blocked** (`Impedido`) via `jira_transition`.
