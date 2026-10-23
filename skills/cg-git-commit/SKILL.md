@@ -50,13 +50,22 @@ Skill responsável por inspecionar alterações locais, validar higiene do códi
 
 ## Passo a Passo de Execução
 
-### 1. Inspeção e Higiene Pré-Commit
+### 1. Inspeção e Checklist Automatizado Pré-Commit
 1. Execute `git status` e `git diff` (staged e unstaged) para mapear todas as mudanças.
-2. Verifique se há artefatos acidentais nos arquivos modificados:
-   - Restos de debug (`print(`, `pdb`, `breakpoint()`, `console.log`, `debugger`).
+2. **Higiene de Código no Diff:** Verifique se há artefatos acidentais nas linhas adicionadas:
+   - Restos de debug (`print(`, `pdb`, `ipdb`, `breakpoint()`, `console.log`, `debugger`).
    - Marcadores de conflito de merge (`<<<<<<<`, `=======`, `>>>>>>>`).
-   - Arquivos temporários ou `.env` não rastreados que não deveriam entrar no controle de versão.
-3. Se encontrar qualquer problema acima, alerte o usuário antes de realizar o commit.
+   - Credenciais hardcoded, chaves ou arquivos `.env`/temporários não rastreados.
+3. **Validação Estática Rápida (Apenas nos Arquivos Modificados):**
+   - **Arquivos Python (`.py`):**
+     - Execute `python3 -m py_compile <arquivos_py_modificados>` para garantir ausência total de erros de sintaxe ou indentação.
+     - Se `ruff` ou `flake8` estiverem instalados no ambiente, execute checagem focada em imports não utilizados (`F401`), variáveis não utilizadas (`F841`) e nomes indefinidos (`F821`, `E999`) **somente nos arquivos alterados**:
+       ```bash
+       ruff check --select F401,F841,F821,E9 <arquivos_py_modificados>
+       ```
+   - **Arquivos JSON (`.json`):**
+     - Valide a sintaxe JSON com `python3 -m json.tool <arquivo.json> >/dev/null`.
+4. **Bloqueio Preventivo:** Se qualquer erro de sintaxe, import não utilizado introduzido no diff ou código de debug for encontrado, alerte o usuário indicando arquivo e linha exatos antes de realizar o commit.
 
 ### 2. Agrupamento e Execução dos Commits
 1. Divida os arquivos modificados em unidades lógicas e atômicas.
