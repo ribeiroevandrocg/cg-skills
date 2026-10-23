@@ -71,18 +71,22 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 
 ## ⚡ Estratégia de Seleção de Modelo (Model Tiering & Eficiência de Custos)
 
-Para garantir máxima velocidade, precisão e redução de custos, o ecossistema adota a regra do **"Modelo Certo para a Etapa Certa"**:
+Para garantir máxima velocidade, precisão e redução de custos, o ecossistema adota a regra do **"Modelo Certo para a Etapa Certa"** aliada à **Busca Cirúrgica com CodeGraph**:
 
 1. **Tarefas de Alto Raciocínio (`Model: 'pro'`):**
    - **Onde aplicar:** `cg-jira` (interpretação de regras de negócio, conformidade de cenários BDD contra o código-fonte) e `cg-code-review` (análise arquitetural e detecção de riscos/smells).
    - **Por quê:** Exigem raciocínio semântico profundo e capacidade crítica para evitar regressões ou omissões de requisitos.
 
 2. **Tarefas Mecânicas / Operacionais (`Model: 'flash'` ou `'flash_lite'`):**
-   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), e automações repetitivas de terminal/API.
+   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), e automações repetitivas de terminal/API (comentários pós-PR e transição de status).
    - **Por quê:** São tarefas determinísticas e estruturadas. O modelo Flash responde com latência mínima e consome uma fração ínfima do custo de tokens.
 
-3. **Diretriz para Construção e Lapidação das Skills:**
-   - Na orquestração (`cg-workflow`) ou ao delegar subprocessos, instruir o uso de subagentes via `invoke_subagent` com `Model: "flash"` para as fases mecânicas (commits e montagem de PR).
+3. **Eficiência de Contexto (CodeGraph MCP + Escopo Git Estrito):**
+   - **Uso prioritário do CodeGraph:** Em repositórios indexados (onde existe `.codegraph/`, como o `cg_platform`), usar a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"` via shell) **antes** de `grep`/`find` ou da leitura completa de arquivos grandes para localizar símbolos, rotas, models e caminhos de chamada.
+   - **Zero-Bloat em Git/PR:** Em `cg-git-commit` e `cg-github-pr`, restringir o contexto exclusivamente a `git status`, `git diff` e `git log`, evitando carregar arquivos inteiros do repositório na memória da sessão.
+
+4. **Diretriz para Construção e Lapidação das Skills:**
+   - Na orquestração (`cg-workflow`) ou ao delegar subprocessos, instruir o uso de subagentes via `invoke_subagent` com `Model: "flash"` para as fases mecânicas (commits, publicação da PR e atualização pós-PR no Jira).
    - Reservar o modelo `pro` para validação de regras de negócio e revisão técnica.
 
 ---
