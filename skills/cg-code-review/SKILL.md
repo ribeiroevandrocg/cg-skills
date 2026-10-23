@@ -1,35 +1,59 @@
 ---
 name: cg-code-review
 description: >-
-  Auditoria técnica e Code Review especializado nos padrões reais da ChatGuru (cg-platform:
-  Flask 3.1 + MongoEngine 0.29 + Kafka/SQS + Jinja/Vue): isolamento multi-tenant (/tenant-scope),
-  decorators de auth (/auth-decorators), PII em logs (/pii-log), projeção `.only()` e índices
-  no MongoDB, sinais CDC no Kafka, detector de risco `.review/detect.py` e testes. Use quando
-  o usuário pedir code review, revisão de PR, análise de risco ou auditoria de padrões ChatGuru.
+  Auditoria técnica e funcional de Pull Requests e código nos padrões da ChatGuru (cg-platform):
+  cruza os requisitos/BDD do card no Jira com o diff da PR (`gh pr view` / `gh pr diff` e branch
+  local) para validar se a PR entrega o que o card pede, além de auditar isolamento multi-tenant
+  (/tenant-scope), decorators de auth (/auth-decorators), PII em logs (/pii-log), MongoEngine
+  (`.only()`, índices, N+1), Kafka/SQS e detector `.review/detect.py`. Use quando o usuário
+  pedir code review, revisar uma PR com card (ex: "Analise o card SA-47 e a PR #1726, veja se
+  ela entrega o que o card pede") ou auditar alterações locais.
 ---
 
 # ChatGuru Code Review (`cg-code-review`)
 
-Skill de revisão técnica profunda alinhada à arquitetura real do `cg_platform` (Flask 3.1 + gunicorn gthread + MongoEngine 0.29 + Kafka/Redpanda + SQS/ElasticMQ + Pusher/Soketi + Jinja/Vue + SPA `one-click-to-go`) e às regras de bloqueio do CI.
+Skill de revisão **funcional (Card Jira vs. PR)** e **técnica (Arquitetura `cg_platform`)** para validar tanto PRs de outros desenvolvedores do time quanto alterações locais antes de abrir uma PR.
 
 ## ⚡ Model Tiering & Eficiência de Contexto (CodeGraph + Detector CI)
 
-- **Modelo Obrigatório (`Model: 'pro'`):** A detecção de falhas de isolamento multi-tenant, race conditions, gargalos MongoEngine e semântica de filas exige raciocínio analítico profundo. Execute sempre no modelo `pro`.
-- **Inspeção Cirúrgica via CodeGraph MCP + Detector do CI:**
-  1. Comece analisando o `git diff --stat` e `git diff` dos arquivos alterados.
-  2. Se estiver no `cg_platform` e existir `.review/detect.py`, colete os fatos determinísticos de risco antes de julgar:
-     ```bash
-     python3 .review/detect.py --pretty
-     ```
-  3. Quando precisar verificar a definição de um `Document` MongoEngine (`meta['indexes']`, campos, sinais) ou rastrear chamadas de uma função alterada, **utilize obrigatoriamente a ferramenta MCP `codegraph_explore`** (ou `codegraph explore "<símbolo>"` no terminal) se `.codegraph/` existir no repositório.
-  4. **Nunca** leia arquivos monolíticos inteiros (ex: `data/message.py` com ~6k linhas ou `app.py`) sem necessidade.
+- **Modelo Obrigatório (`Model: 'pro'`):** Cruzar regras de negócio/BDD do Jira com o código e detectar falhas de isolamento multi-tenant, race conditions ou gargalos MongoEngine exige raciocínio analítico profundo. Execute sempre no modelo `pro`.
+- **Inspeção Cirúrgica (Jira + GitHub CLI + Branch Local + CodeGraph):**
+  1. **Leitura do Card Jira:** Chame `jira_get_ticket` com o ID do card (ex: `SA-47`, informado no prompt ou obtido via `git branch --show-current`) para extrair **Objetivo**, **Regras de Negócio**, **Cenários BDD** e **Critérios de Aceite**.
+  2. **Escopo da PR (`gh` ou Git Local):**
+     - Se o número da PR foi informado (ex: `PR #1726`), execute:
+       ```bash
+       gh pr view <PR_NUM> --json title,body,baseRefName,headRefName,files,commits
+       gh pr diff <PR_NUM>
+       ```
+     - Caso seja uma revisão sem PR aberta ainda, use `git diff --stat` e `git diff` contra a branch base.
+  3. **Detector de Risco do CI (quando na branch local do `cg_platform`):**
+     - Se `.review/detect.py` existir no repositório, colete os fatos determinísticos comparando com a branch base da PR:
+       ```bash
+       python3 .review/detect.py --base origin/<baseRefName> --pretty
+       ```
+  4. **CodeGraph MCP (`codegraph_explore`):**
+     - Quando precisar verificar a definição de um `Document` MongoEngine (`meta['indexes']`, campos, sinais) ou rastrear quem chama uma função alterada na branch local, **utilize obrigatoriamente a ferramenta MCP `codegraph_explore`** (ou `codegraph explore "<símbolo>"`) se `.codegraph/` existir no repositório.
+     - **Nunca** leia arquivos monolíticos inteiros (ex: `data/message.py` ou `app.py`) sem necessidade.
 
 ---
 
-## 🔍 Checklist Oficial por Camada (Com IDs de Regra)
+## 🎯 Eixo 1: Conformidade Funcional (A PR entrega o que o Card pede?)
+
+Sempre que houver um card Jira associado (informado pelo usuário ou inferido da branch), avalie item por item se a PR cumpre o que foi especificado:
+
+1. Confronte cada **Regra de Negócio**, **Cenário BDD (`Dado / Quando / Então`)** e **Critério de Aceite** do card com as alterações reais da PR.
+2. Monte a **Matriz de Entrega (Card vs. PR)**:
+   - `✅ Atendido`: O critério foi implementado corretamente (cite `arquivo:linha` onde está a lógica).
+   - `⚠️ Parcial / Com Ressalva`: O fluxo principal foi feito, mas faltou uma regra secundária, tratamento de borda ou critério do BDD.
+   - `❌ Não Entregue`: Requisito explícito do card que não foi contemplado na PR.
+
+---
+
+## 🔍 Eixo 2: Checklist Técnico por Camada (`cg_platform`)
+
+Audite o código alterado na PR contra as regras de engenharia da ChatGuru:
 
 ### 1. Segurança e Multi-Tenant — 🔴 BLOQUEIO se Violado
-
 - **Isolamento por Conta (`/tenant-scope`):**
   - Não existe filtro automático de tenant. Toda query que recebe um ID vindo do cliente (`request.form`, `request.args`, `request.get_json()`, path param) **DEVE** amarrar o documento à conta da sessão: `Model.objects(id=obj_id, account=ObjectId(session['account_id']))`.
   - Models sem campo `account` direto (`Chat`, `Message`) devem ser filtrados por `phone__in=<phones da conta>` ou `account_id`, ou validar ownership explícito antes do uso (`if obj.account.id != ObjectId(session['account_id']): raise Forbidden()`).
@@ -80,6 +104,15 @@ Skill de revisão técnica profunda alinhada à arquitetura real do `cg_platform
 
 ## 📋 Formato de Saída do Review
 
+Estruture a resposta em 3 blocos claros:
+
+### 1. Veredito Executivo
+Responda diretamente se a PR entrega o que o card pede e qual é a recomendação (**✅ Aprovada**, **⚠️ Aprovada com Ressalvas** ou **🔴 Solicitar Alterações**).
+
+### 2. Matriz de Conformidade Funcional (`<CARD-ID>` vs. `PR #<NUM>`)
+Tabela ou lista comparando cada critério de aceite / cenário BDD do card com a implementação da PR (`✅ Atendido`, `⚠️ Parcial`, `❌ Não entregue`).
+
+### 3. Achados Técnicos por Severidade
 Classifique cada achado em **🔴 BLOQUEIO**, **🟡 IMPORTANTE** ou **🟢 SUGESTÃO**, citando o ID da regra e o link clicável do arquivo e linha:
 
 ```markdown
