@@ -1,12 +1,15 @@
 ---
 name: cg-git-jira
 description: >-
+  [Legado - Prefira usar `cg-workflow`, `cg-jira`, `cg-git-commit` ou `cg-github-pr`]
   Fluxo de trabalho integrado Git + Jira para a ChatGuru: leitura e validação de cards no Jira
   (critérios de aceite e BDD), geração de commits atômicos em inglês com escopo de arquivo,
   confirmação prévia obrigatória e abertura de PRs com GitHub CLI (`gh`), e atualização de status no Jira.
 ---
 
-# ChatGuru Git + Jira Workflow
+# ChatGuru Git + Jira Workflow (Legado)
+
+> **Nota de Migração:** Esta skill monolítica foi decomposta em skills modulares seguindo o Princípio da Responsabilidade Única. Prefira acionar **`cg-workflow`** (para o fluxo completo) ou as skills individuais **`cg-jira`**, **`cg-git-commit`** e **`cg-github-pr`**.
 
 Guia operacional e padronizado para o ciclo completo de desenvolvimento de tarefas no ChatGuru: leitura do card Jira, conferência de código contra os critérios de aceite, commits semânticos atômicos, abertura de PR e transição de status no Jira.
 
