@@ -15,9 +15,11 @@ Criar, testar, lapidar e manter um ecossistema de **skills modulares customizada
 Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O projeto agora adota uma **arquitetura modular baseada no Princípio da Responsabilidade Única (SRP)**:
 
 1. **`cg-jira`**: Especializada exclusivamente no Jira (leitura de tickets, extração de critérios BDD, comentários pós-PR e transições de status).
-2. **`cg-git-commit`**: Especializada na criação de commits atômicos em inglês com escopo de arquivo e sem menção de IA.
+2. **`cg-git-commit`**: Especializada na criação de commits atômicos em inglês com escopo de arquivo, checklist estático pré-commit e sem menção de IA.
 3. **`cg-github-pr`**: Especializada na abertura de PRs com GitHub CLI (`gh`), preview de segurança obrigatório e títulos em português com ID do card.
 4. **`cg-workflow`**: Meta-skill orquestradora que combina as 3 em um fluxo ponta a ponta quando o desenvolvedor quiser resolver tudo de uma vez.
+5. **`cg-code-review`**: Especializada na revisão técnica profunda nos padrões do `cg_platform` (Flask 3.1 Blueprints, isolamento multi-tenant `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`).
+6. **`cg-api-docs`**: Especializada na extração, auditoria e padronização de contratos HTTP (Flask Blueprints em `routes/routes_*.py` e Actions da API Pública `POST /api/v1`).
 
 ```text
 cg-skills/
@@ -29,7 +31,9 @@ cg-skills/
     ├── cg-jira/              # [Ativa] Leitura de BDD, comentários e status Jira
     ├── cg-git-commit/        # [Ativa] Commits atômicos com escopo de arquivo
     ├── cg-github-pr/         # [Ativa] Montagem e abertura de PRs com gh
-    └── cg-workflow/          # [Ativa] Orquestrador ponta a ponta
+    ├── cg-workflow/          # [Ativa] Orquestrador ponta a ponta
+    ├── cg-code-review/       # [Ativa] Auditoria técnica de padrões ChatGuru
+    └── cg-api-docs/          # [Ativa] Documentação e contratos de rotas HTTP
 ```
 
 ---
@@ -118,6 +122,6 @@ As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de 
 - [x] Suporte a transições adicionais do Jira (`Em Progresso`, `QA / Homologação`, `Blocked`)
 - [x] Checklist automatizado pré-commit (linters, imports não utilizados e formatação)
 
-### Fase 3: Skills Específicas do Ecossistema ChatGuru (Prioridade Atual)
-- [ ] `cg-code-review`: Auditoria de padrões ChatGuru (MongoEngine `only()`, boas práticas de coleções MongoDB, queries Tornado assíncronas, Docker)
-- [ ] `cg-api-docs`: Validação e padronização de contratos e documentação de rotas
+### Fase 3: Skills Específicas do Ecossistema ChatGuru (Concluída)
+- [x] `cg-code-review`: Auditoria de padrões ChatGuru (Flask Blueprints, isolamento multi-tenant, MongoEngine `.only()`, sinais CDC Kafka/SQS, detector `.review/detect.py` do CI)
+- [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`)
