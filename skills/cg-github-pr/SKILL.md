@@ -12,6 +12,15 @@ description: >-
 
 Skill responsável pela preparação, pré-visualização obrigatória de segurança e abertura/atualização de Pull Requests no GitHub utilizando o GitHub CLI (`gh`).
 
+## ⚡ Model Tiering & Economia de Contexto
+
+- **Modelo Recomendado (`Model: 'flash'` ou `'flash_lite'`):** A montagem do template da PR e execução dos comandos `git push` e `gh pr create` são tarefas operacionais e determinísticas. Quando delegada via `invoke_subagent`, utilize `Model: "flash"`.
+- **Escopo Estrito de Leitura (Zero-Bloat):**
+  - Construa o título e o corpo da PR baseando-se **apenas** no histórico de commits da branch (`git log origin/<base>..HEAD --oneline`), no resumo de arquivos (`git diff --stat origin/<base>...HEAD`) e nos dados do card Jira já carregados na sessão.
+  - **Não** releia arquivos inteiros do código-fonte nem execute buscas pelo repositório para redigir a descrição da PR.
+
+---
+
 ## Regras Inegociáveis
 
 1. **Confirmação Prévia Obrigatória (Safety Gate):**
