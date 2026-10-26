@@ -20,10 +20,10 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 
 | Skill | Escopo | Responsabilidade Principal |
 | :--- | :--- | :--- |
-| **`cg-jira`** | Jira / Requisitos | Leitura de tickets, checagem de BDD/critérios de aceite, comentários e transição de status. |
+| **`cg-jira`** | Jira / Toggl | Leitura de tickets, timer no Toggl + Worklog incremental no Jira, checagem de BDD/critérios de aceite, comentários e transição de status. |
 | **`cg-git-commit`** | Git / Commits | Geração de commits atômicos em inglês com escopo de arquivo (`feat(module): ...`) e checklist pré-commit sem menções de IA. |
 | **`cg-github-pr`** | GitHub / PR | Abertura de PR com `gh`, preview obrigatório com aprovação prévia e título padronizado em português com ID. |
-| **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` em um fluxo guiado ponta a ponta. |
+| **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` + Toggl/Worklog em um fluxo guiado ponta a ponta. |
 | **`cg-code-review`** | Qualidade / Arquitetura | Auditoria técnica nos padrões ChatGuru (Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, Kafka/SQS, `.review/detect.py`). |
 | **`cg-api-docs`** | API / Contratos | Extração, validação e padronização de documentação de rotas (`routes_*` e API Pública `/api/v1`). |
 | **`cg-git-jira`** *(legado)* | Monolítica | Versão inicial que agregava todas as etapas (mantida para compatibilidade durante a migração). |
@@ -60,10 +60,10 @@ Você pode acionar as skills diretamente pelo comando `/nome-da-skill` no chat o
 
 ### Exemplos Práticos por Skill
 
-#### 1. `cg-jira` — Gerenciar Cards, Requisitos e Status
-Use no início, durante ou após o desenvolvimento para interagir com o Jira sem sair do terminal.
+#### 1. `cg-jira` — Gerenciar Cards, Requisitos, Status e Controle de Tempo (Toggl + Jira)
+Use no início, durante ou após o desenvolvimento para interagir com o Jira e o Toggl sem sair do terminal.
 
-* **Iniciar uma tarefa (cria a branch certa a partir de `development` ou do épico pai e move para *Em Progresso*):**
+* **Iniciar uma tarefa (cria a branch certa a partir de `development` ou do épico pai, move para *Em Progresso* e inicia o timer no Toggl como `<CARD-ID>: <Título>`):**
   ```text
   /cg-jira inicie o card SN-96
   ```
@@ -124,16 +124,20 @@ Monta o preview completo da PR em português (`<type>(<CARD-ID>): <Título>`) us
 
 ---
 
-#### 5. `cg-workflow` — O "Piloto Automático" de Fim de Tarefa
-Quando você terminou de codar e quer resolver tudo de uma vez, o `cg-workflow` encadeia as 4 etapas em sequência:
+#### 5. `cg-workflow` — O "Piloto Automático" de Início e Fim de Tarefa
+Orquestra desde o início da atuação no card (criação da branch + status `Em Progresso` + timer no Toggl) até a entrega final:
 1. Audita o código contra o BDD do card no Jira (`cg-jira`);
 2. Cria os commits atômicos em inglês validados pelo linter (`cg-git-commit`);
 3. Exibe o preview da PR e aguarda seu **"Sim"** para publicar no GitHub (`cg-github-pr`);
-4. Comenta o link da PR no Jira e move o card para **Code Review** (`cg-jira`).
+4. Para o timer no Toggl, soma o tempo trabalhado no **Controle de Tempo (Worklog)** do Jira (`jira_add_worklog`), comenta o link da PR e move o card para **Code Review** (`cg-jira`).
 
-* **Executar o fluxo completo:**
+* **Iniciar uma tarefa pelo workflow:**
   ```text
-  /cg-workflow finalize o card SN-96
+  /cg-workflow inicie o card SN-27
+  ```
+* **Finalizar a tarefa (commits + PR + encerrar timer Toggl/somar Worklog + Code Review):**
+  ```text
+  /cg-workflow finalize o card SN-27
   ```
 
 ---
