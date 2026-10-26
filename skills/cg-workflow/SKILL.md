@@ -2,18 +2,19 @@
 name: cg-workflow
 description: >-
   Orquestrador ponta a ponta do fluxo de engenharia da ChatGuru combinando `cg-jira`,
-  `cg-git-commit` e `cg-github-pr`: audita o card no Jira contra o código local, cria commits
-  atômicos em inglês com escopo de arquivo, solicita confirmação prévia para abrir a PR em
-  português no GitHub e atualiza o Jira com comentário e status Code Review. Use quando o
-  usuário pedir para executar o fluxo completo de uma tarefa, finalizar um card ou rodar o
-  workflow completo de Git + Jira + PR.
+  `cg-git-commit`, `cg-github-pr` e controle de tempo no Toggl + Jira Worklog: inicia a tarefa
+  criando branch, movendo para Em Progresso e iniciando o timer no Toggl (`<CARD-ID>: <Título>`);
+  e ao finalizar, audita o card contra o código local, cria commits atômicos em inglês, abre a PR
+  em português mediante confirmação, para o timer do Toggl somando o tempo no Controle de Tempo do
+  Jira (`jira_add_worklog`) e move para Code Review. Use quando o usuário pedir para iniciar ou
+  finalizar um card, ou rodar o workflow completo de Git + Jira + Toggl + PR.
 ---
 
 # ChatGuru End-to-End Workflow (`cg-workflow`)
 
-Meta-skill orquestradora que conecta as três skills modulares do ecossistema ChatGuru em uma execução sequencial, segura e padronizada de ponta a ponta:
+Meta-skill orquestradora que conecta as três skills modulares do ecossistema ChatGuru e o controle de tempo (Toggl MCP + Jira Worklog) em uma execução sequencial, segura e padronizada de ponta a ponta:
 
-1. **[`cg-jira`](../cg-jira/SKILL.md)** — Leitura do ticket, validação de BDD/Critérios de Aceite, comentários e transição de status.
+1. **[`cg-jira`](../cg-jira/SKILL.md)** — Leitura do ticket, criação de branch, timer no Toggl (`time-entries`), soma incremental no Controle de Tempo do Jira (`jira_add_worklog`), validação de BDD/Critérios de Aceite, comentários e transição de status.
 2. **[`cg-git-commit`](../cg-git-commit/SKILL.md)** — Criação de commits atômicos em inglês com escopo de arquivo sem menções de IA.
 3. **[`cg-github-pr`](../cg-github-pr/SKILL.md)** — Preview obrigatório, confirmação do usuário e abertura da PR em português com ID do card.
 
@@ -28,14 +29,29 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 1. **Uso do CodeGraph MCP (`codegraph_explore`):**
    - Sempre que precisar localizar funções, verificar impactos de alterações ou inspecionar símbolos durante o workflow (em repositórios com `.codegraph/`), utilize a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"`) **antes** de `grep`/`find` ou `read_file` em arquivos grandes.
 2. **Alocação Inteligente de Modelos (`pro` vs `flash`):**
+   - **Etapa 0 (Início da Tarefa + Timer Toggl):** Operação direta via MCP Jira + Toggl + Git (`Model: 'flash'` se delegada).
    - **Etapa 1 (Auditoria BDD vs. Código):** Executar no agente principal (`Model: 'pro'`) — exige raciocínio crítico sobre regras de negócio.
    - **Etapa 2 (Commits Atômicos):** Tarefa mecânica. Ao delegar para subagente (`invoke_subagent`), especificar `Model: "flash"`, limitando a análise a `git status` e `git diff`.
    - **Etapa 3 (Preview e Publicação da PR):** Montar o preview apenas com base nos commits gerados e resumo do card (sem reler o código). Após o "Sim" do usuário, executar o push e `gh pr create` (se via subagente, `Model: "flash"`).
-   - **Etapa 4 (Comentário e Transição no Jira):** Operação direta via MCP Jira (se via subagente, `Model: "flash"`).
+   - **Etapa 4 (Parada do Timer Toggl, Worklog, Comentário e Transição no Jira):** Operação direta via MCP Toggl e MCP Jira (se via subagente, `Model: "flash"`).
 
 ---
 
-## Fluxo Orquestrado em 4 Etapas
+## Fluxo Orquestrado (Início ao Fechamento)
+
+### Etapa 0: Iniciar Tarefa ou Retomar Ajustes de Code Review (`cg-jira` + Toggl MCP)
+> Execute esta etapa quando o usuário pedir para **iniciar** um card (ex: *"iniciar SN-27"*, *"começar a trabalhar no SN-27"*) ou **retomar correções** após revisão de código. Caso o usuário já tenha concluído o desenvolvimento e peça apenas para **finalizar/entregar** o card, pule diretamente para a **Etapa 1**.
+
+1. Consulte o card via `jira_get_ticket` para extrair `<Título do Card>`, requisitos e eventual **Épico Pai (`parent`)**.
+2. Crie ou faça checkout da branch `<CARD-ID>` a partir da base correta (`origin/<EPIC_KEY>` ou `origin/development`).
+3. Mova o status do card no Jira para **Em Progresso** (`In Progress`) via `jira_transition`.
+4. **Inicie o cronômetro no Toggl** usando a ferramenta `time-entries` (`action: "start"`) do servidor MCP `toggl`:
+   - `description`: `"<CARD-ID>: <Título do Card>"` (ex: `"SN-27: Corrigir validação de webhook"`)
+   - `type`: `"activity"`
+   - Realize o handshake de confirmação (`confirm_token`) exigido pelo Toggl MCP.
+5. Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa.
+
+---
 
 ### Etapa 1: Auditoria de Requisitos (`cg-jira`)
 1. Obtenha o ID do card (informado pelo usuário ou extraído de `git branch --show-current`).
@@ -61,7 +77,13 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 3. **AGUARDE A CONFIRMAÇÃO EXPLÍCITA DO USUÁRIO.** Nunca faça push ou crie a PR sem o "Sim" do usuário.
 4. Após a confirmação, execute o comando e capture a URL da PR criada.
 
-### Etapa 4: Fechamento no Jira (`cg-jira`)
-1. Publique um comentário no card via `jira_add_comment` com o link da PR e o resumo das alterações.
-2. Exiba o comentário postado em bloco de citação (`>`) para o usuário.
-3. Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
+### Etapa 4: Sincronização de Tempo (Toggl -> Jira) e Fechamento (`cg-jira`)
+1. **Parar Timer no Toggl:**
+   - Verifique o timer em execução com `time-entries` (`action: "tracking-get-tracked-time-entry"`).
+   - Se houver timer rodando para `<CARD-ID>`, encerre-o com `time-entries` (`action: "stop"`, confirmando via `confirm_token`) e apure a duração da sessão no formato do Jira (`Xh Ym`, ex: `1h 20m` ou `35m`).
+2. **Atualizar "Controle de Tempo" no Jira (Soma Incremental):**
+   - Registre o tempo da sessão no Jira via `jira_add_worklog` (`issueKey: "<CARD-ID>"`, `timeSpent: "<Xh Ym>"`).
+   - O Jira soma automaticamente cada novo worklog ao tempo já registrado anteriormente no card — garantindo que, se o card voltar de **Code Review** para novas correções, o tempo das novas sessões seja somado ao histórico existente sem sobrescrever nada.
+3. Publique um comentário no card via `jira_add_comment` com o link da PR e o resumo das alterações.
+4. Exiba o comentário postado em bloco de citação (`>`) para o usuário.
+5. Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
