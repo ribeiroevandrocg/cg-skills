@@ -131,3 +131,9 @@ As skills em desenvolvimento aqui são agnósticas e linkadas diretamente nos am
 ### Fase 3: Skills Específicas do Ecossistema ChatGuru (Concluída)
 - [x] `cg-code-review`: Auditoria de padrões ChatGuru (Flask Blueprints, isolamento multi-tenant, MongoEngine `.only()`, sinais CDC Kafka/SQS, detector `.review/detect.py` do CI)
 - [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`)
+- [x] Exemplos práticos estruturados em `docs/examples/` (PRs, Code Review e Jira)
+
+### Fase 4: Automação e Qualidade Avançada (Planejada)
+- [ ] Pipeline de CI via GitHub Actions para validação sintática das skills e symlinks
+- [ ] `cg-test-gen`: Scaffold de testes automatizados a partir dos cenários BDD do Jira
+- [ ] Script de verificação local de integridade (`verify.sh`)
