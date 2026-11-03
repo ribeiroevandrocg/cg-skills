@@ -30,11 +30,11 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 
 ---
 
-## 🔌 Ecossistema de Ferramentas: MCPs e Plugins
+## 🔌 Integração com Servidores MCP
 
-O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Protocol*) e plugins instalados no ambiente local (`~/.gemini/config/mcp_config.json` e plugins do Antigravity CLI), garantindo alta fidelidade técnica e máxima eficiência de contexto.
+O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Protocol*) configurados no seu ambiente, garantindo precisão técnica, automação no Jira/Toggl e buscas semânticas sem sobrecarga de contexto.
 
-### 1. Servidores MCP Integrados
+### Servidores MCP Utilizados
 
 | Servidor MCP | Provedor / Pacote | Papel no Fluxo ChatGuru |
 | :--- | :--- | :--- |
@@ -44,13 +44,7 @@ O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Proto
 | **`context7`** | `https://mcp.context7.com/mcp` | Resolução de documentação técnica oficial atualizada de bibliotecas e frameworks (Flask, MongoEngine, Pydantic, etc.). |
 | **`playwright`** | `@playwright/mcp` | Automação e navegação web/browser para inspeção de interface, verificação de fluxos e validação visual de telas. |
 
-### 2. Plugins e Otimização de Performance
-
-* **`token-optimizer`:** Hook de pré-processamento que comprime saídas extensas de comandos de terminal (Bash) e respostas, reduzindo drasticamente o consumo de tokens de entrada e preservando a janela de contexto da sessão.
-* **`context-mode`:** Sandbox analítico e busca FTS5 (`ctx_execute`, `ctx_search`) que permite examinar dados pesados e executar scripts de conferência sem poluir o histórico principal da conversa.
-* **`ponytail`:** Plugin de governança de código focado na filosofia YAGNI / KISS ("lazy mode"). Garante que correções e implementações adotem o menor caminho viável e padrões nativos da biblioteca padrão antes de criar camadas de sobre-engenharia.
-
-### 3. Matriz de Integração (Skills ↔ MCPs & Plugins)
+### Matriz de Integração (Skills ↔ MCPs)
 
 ```text
 ┌─────────────────┐     ┌────────────────────────────────────────────────────────┐
@@ -60,8 +54,7 @@ O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Proto
          ├──► Jira MCP       (Leitura BDD, transições de status, worklog)
          ├──► Toggl MCP      (Timer start/stop sincronizado com card)
          ├──► CodeGraph MCP  (Inspeção cirúrgica de símbolos e models)
-         ├──► GitHub CLI     (Validação e abertura segura de PR via gh)
-         └──► Token-Optimizer & Ponytail (Execução enxuta e zero-bloat)
+         └──► GitHub CLI     (Validação e abertura segura de PR via gh)
 ```
 
 ---
@@ -115,8 +108,6 @@ Os servidores MCP (`jira`, `toggl`, `codegraph`, `context7`, `playwright`) funci
 * **Codex / Outros:** Configuração stdio padrão
 
 📖 Para modelos JSON prontos de cada harness, consulte o guia dedicado em [docs/mcp-setup.md](docs/mcp-setup.md).
-
-> **Nota sobre Plugins (`token-optimizer`, `context-mode`, `ponytail`):** São aceleradores transparentes instalados no Antigravity CLI para compressão de saída de terminal e economia de contexto. As skills **não dependem deles** para funcionar em outros harnesses; em outros ambientes, as regras de engenharia e os comandos executam normalmente com os recursos nativos de cada harness.
 
 ---
 
