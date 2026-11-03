@@ -30,18 +30,84 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 
 ---
 
-## 🚀 Instalação e Uso Local
+## 🔌 Integração com Servidores MCP
 
-### Para Antigravity CLI
+O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Protocol*) configurados no seu ambiente, garantindo precisão técnica, automação no Jira/Toggl e buscas semânticas sem sobrecarga de contexto.
 
-O repositório inclui um instalador automático que cria os links simbólicos necessários:
+### Servidores MCP Utilizados
+
+| Servidor MCP | Pacote / Documentação Oficial | Papel no Fluxo ChatGuru |
+| :--- | :--- | :--- |
+| **`jira`** | [`@rui.branco/jira-mcp`](https://www.npmjs.com/package/@rui.branco/jira-mcp) | Comunicação direta com a API do Jira: leitura de tickets, extração de critérios BDD/regras, transição de status (`Em Progresso`, `Code Review`, `QA`, `Blocked`), postagem de comentários e registro de tempo (`jira_add_worklog`). Utilizado por `cg-jira` e `cg-workflow`. |
+| **`toggl`** | [`@togglhq/mcp`](https://github.com/toggl/mcp) | Gestão de tempo automatizada oficial da Toggl: inicia o timer ao começar um card (`<CARD-ID>: <Título>`) e para o timer ao finalizar a tarefa, sincronizando o tempo decorrido com o Jira Worklog. Utilizado por `cg-jira` e `cg-workflow`. |
+| **`codegraph`** | [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) | Indexação semântica baseada em AST e grafo de chamadas do repositório (`cg_platform`). Permite localizar rotas, models e funções em uma chamada única (`codegraph_explore`), evitando leituras massivas de arquivos monolíticos. |
+| **`context7`** | [Context7 Docs](https://context7.com) / [`@upstash/context7-mcp`](https://github.com/upstash/context7) | Resolução de documentação técnica oficial atualizada de bibliotecas e frameworks (Flask, MongoEngine, Pydantic, etc.). |
+| **`playwright`** | [`@playwright/mcp`](https://github.com/microsoft/playwright-mcp) | Servidor oficial da Microsoft/Playwright para automação e navegação web/browser, inspeção de acessibilidade e validação de telas. |
+
+### Matriz de Integração (Skills ↔ MCPs)
+
+```text
+┌─────────────────┐     ┌────────────────────────────────────────────────────────┐
+│   cg-workflow   │ ──► │ Orquestra: cg-jira + cg-git-commit + cg-github-pr       │
+└────────┬────────┘     └────────────────────────────────────────────────────────┘
+         │
+         ├──► Jira MCP       (Leitura BDD, transições de status, worklog)
+         ├──► Toggl MCP      (Timer start/stop sincronizado com card)
+         ├──► CodeGraph MCP  (Inspeção cirúrgica de símbolos e models)
+         └──► GitHub CLI     (Validação e abertura segura de PR via gh)
+```
+
+---
+
+## ⚙️ Pré-requisitos e Setup do Ambiente
+
+Para usufruir de todas as capacidades do ecossistema:
+
+1. **GitHub CLI (`gh`):**
+   * Deve estar instalado e autenticado (`gh auth login`).
+   * Deve ter permissão para listar e abrir PRs no repositório `org-chatguru/cg-platform`.
+2. **Node.js (v18+):**
+   * Necessário para a execução dos servidores MCP via `npx` (`@rui.branco/jira-mcp`, `@togglhq/mcp`, `@playwright/mcp`).
+3. **Configuração dos Servidores MCP:**
+   * Certifique-se de configurar os servidores MCP no cliente ou harness de sua preferência (Jira, Toggl, CodeGraph, Context7, Playwright).
+   * Consulte o guia detalhado com exemplos para cada harness em [docs/mcp-setup.md](docs/mcp-setup.md).
+4. **Indexação com CodeGraph:**
+   * No repositório `cg_platform`, mantenha a pasta `.codegraph/` atualizada para aproveitar a busca instantânea sem consumo excessivo de tokens.
+
+---
+
+## 🚀 Instalação e Compatibilidade Multi-Harness
+
+As skills deste repositório seguem a **especificação aberta de Skills em Markdown com YAML frontmatter** e o protocolo aberto **MCP (Model Context Protocol)**. Por isso, são compatíveis tanto com o **Antigravity CLI** quanto com **Claude Code**, **Codex / OpenAI CLI**, **Cursor** ou qualquer outro harness moderno.
+
+### 1. Instalação Automática
+
+O repositório inclui um instalador inteligente que detecta quais ferramentas de IA estão instaladas na sua máquina e cria os links simbólicos necessários:
 
 ```bash
 # Executar a partir da raiz do repositório cg-skills:
 ./install.sh
 ```
 
-Qualquer alteração feita nos arquivos dentro deste repositório terá efeito imediato nas sessões do Antigravity.
+O script detecta e vincula automaticamente em:
+- **Universal / Agentes:** `~/.agents/skills/`
+- **Antigravity CLI (Gemini):** `~/.gemini/antigravity-cli/skills/`
+- **Claude Code (Anthropic):** `~/.claude/skills/`
+- **Codex (OpenAI):** `~/.codex/skills/`
+- **Cursor:** `~/.cursor/skills/`
+
+Qualquer atualização nos arquivos de `skills/` terá efeito imediato em todas as ferramentas.
+
+### 2. Configurando os Servidores MCP no seu Harness
+
+Os servidores MCP (`jira`, `toggl`, `codegraph`, `context7`, `playwright`) funcionam em qualquer ferramenta compatível com o protocolo aberto:
+
+* **Antigravity CLI:** `~/.gemini/config/mcp_config.json`
+* **Claude Code / Desktop:** `~/.claude/claude_desktop_config.json` ou `claude mcp add`
+* **Cursor:** `.cursor/mcp.json` ou Configurações Globais de MCP
+* **Codex / Outros:** Configuração stdio padrão
+
+📖 Para modelos JSON prontos de cada harness, consulte o guia dedicado em [docs/mcp-setup.md](docs/mcp-setup.md).
 
 ---
 
@@ -158,10 +224,10 @@ Extrai parâmetros, decorators de autenticação, status HTTP, envelopes JSON e 
 ## 💡 Boas Práticas de Uso
 
 1. **Use o Modelo Certo para cada Etapa (*Model Tiering*):**
-   - **Modelo `Pro` (Alto Raciocínio):** Ideal ao usar `/cg-code-review`, validar regras de negócio complexas no `/cg-jira` ou iniciar o `/cg-workflow`.
-   - **Modelo `Flash` (Alta Velocidade & Baixo Custo):** Ideal quando quiser apenas rodar `/cg-git-commit`, `/cg-github-pr` ou `/cg-api-docs` de forma isolada.
+   - **Tier de Alto Raciocínio (`Pro` / `Claude 3.5 Sonnet` / `o1`):** Ideal para `/cg-code-review`, validação de regras de negócio complexas no `/cg-jira` ou orquestração geral no `/cg-workflow`.
+   - **Tier Rápido & Econômico (`Flash` / `Claude 3.5 Haiku` / `GPT-4o mini`):** Ideal para tarefas mecânicas, estruturadas e determinísticas como `/cg-git-commit`, `/cg-github-pr` ou `/cg-api-docs`. Economiza latência e custo de tokens.
 2. **Mantenha o CodeGraph Ativo no `cg_platform`:**
-   - Todas as skills deste repositório priorizam a ferramenta MCP `codegraph_explore` para localizar símbolos, models e rotas cirurgicamente, evitando ler arquivos monolíticos inteiros e economizando milhões de tokens.
+   - Em qualquer harness, utilize a ferramenta MCP `codegraph_explore` para localizar símbolos, models e rotas cirurgicamente, evitando ler arquivos monolíticos inteiros e economizando milhões de tokens.
 3. **Revisão Antes do Push:**
    - Nenhuma skill fará `git push` ou abrirá PR sem mostrar o comando exato e o corpo da descrição antes. Aproveite o preview do `cg-github-pr` para revisar se o checklist de artefatos (`one-click-to-go/dist`, `cachebuster`, `docker-compose`) foi atendido.
 4. **Commits Limpos:**
@@ -191,6 +257,12 @@ Extrai parâmetros, decorators de autenticação, status HTTP, envelopes JSON e 
 ### Fase 3: Skills Específicas do Ecossistema ChatGuru (Concluída)
 - [x] `cg-code-review`: Auditoria de padrões ChatGuru (Flask Blueprints, isolamento multi-tenant, MongoEngine `.only()`, sinais CDC Kafka/SQS, detector `.review/detect.py` do CI).
 - [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`).
+- [x] Exemplos práticos estruturados em `docs/examples/` (PRs, Code Review e Jira).
+
+### Fase 4: Automação e Qualidade Avançada (Planejada)
+- [ ] Pipeline de CI automatizada via GitHub Actions para validar a integridade de todas as skills (`SKILL.md`) a cada PR.
+- [ ] `cg-test-gen`: Geração guiada de testes unitários e de integração no padrão `cg_platform` a partir dos cenários BDD do card.
+- [ ] Validador local de consistência (`verify.sh`).
 
 ---
 

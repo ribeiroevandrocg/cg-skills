@@ -14,25 +14,27 @@ Criar, testar, lapidar e manter um ecossistema de **skills modulares customizada
 
 Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O projeto agora adota uma **arquitetura modular baseada no Princípio da Responsabilidade Única (SRP)**:
 
-1. **`cg-jira`**: Especializada exclusivamente no Jira (leitura de tickets, extração de critérios BDD, comentários pós-PR e transições de status).
+1. **`cg-jira`**: Especializada no Jira e controle de tempo (leitura de tickets, critérios BDD, timer no Toggl Track, worklog incremental no Jira, comentários pós-PR e transições de status).
 2. **`cg-git-commit`**: Especializada na criação de commits atômicos em inglês com escopo de arquivo, checklist estático pré-commit e sem menção de IA.
 3. **`cg-github-pr`**: Especializada na abertura de PRs com GitHub CLI (`gh`), preview de segurança obrigatório e títulos em português com ID do card.
-4. **`cg-workflow`**: Meta-skill orquestradora que combina as 3 em um fluxo ponta a ponta quando o desenvolvedor quiser resolver tudo de uma vez.
-5. **`cg-code-review`**: Especializada na revisão técnica profunda nos padrões do `cg_platform` (Flask 3.1 Blueprints, isolamento multi-tenant `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`).
+4. **`cg-workflow`**: Meta-skill orquestradora ponta a ponta (inicia tarefa com branch + status + timer Toggl; finaliza com auditoria BDD + commits + PR + encerramento de timer/registro no Worklog do Jira + Code Review).
+5. **`cg-code-review`**: Especializada na revisão técnica e funcional nos padrões do `cg_platform` (confronto BDD vs PR, Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`).
 6. **`cg-api-docs`**: Especializada na extração, auditoria e padronização de contratos HTTP (Flask Blueprints em `routes/routes_*.py` e Actions da API Pública `POST /api/v1`).
 
 ```text
 cg-skills/
 ├── README.md                 # Visão geral, catálogo e roadmap
 ├── CONTEXT.md                # Este documento de contexto para agentes de IA
-├── install.sh                # Instalador e criador de symlinks
+├── install.sh                # Instalador e criador de symlinks multi-harness
+├── docs/
+│   └── mcp-setup.md          # Guia de configuração dos MCPs para múltiplos clientes
 └── skills/
     ├── cg-git-jira/          # (Legado/Compatibilidade) Versão monolítica inicial
-    ├── cg-jira/              # [Ativa] Leitura de BDD, comentários e status Jira
+    ├── cg-jira/              # [Ativa] BDD, status Jira, timer Toggl e Jira Worklog
     ├── cg-git-commit/        # [Ativa] Commits atômicos com escopo de arquivo
     ├── cg-github-pr/         # [Ativa] Montagem e abertura de PRs com gh
-    ├── cg-workflow/          # [Ativa] Orquestrador ponta a ponta
-    ├── cg-code-review/       # [Ativa] Auditoria técnica de padrões ChatGuru
+    ├── cg-workflow/          # [Ativa] Orquestrador ponta a ponta com Toggl/Worklog
+    ├── cg-code-review/       # [Ativa] Auditoria técnica e funcional de PRs
     └── cg-api-docs/          # [Ativa] Documentação e contratos de rotas HTTP
 ```
 
@@ -67,8 +69,9 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 3. **Confirmação Prévia Obrigatória:**
    - Nunca disparar `git push` ou `gh pr create` sem antes mostrar a prévia detalhada e receber confirmação explícita do usuário ("Sim").
 
-4. **Jira:**
+4. **Jira & Toggl:**
    - Usar `jira_get_ticket` para auditar os critérios de aceite e cenários BDD antes dos commits.
+   - Gerenciar tempo automaticamente com Toggl MCP (`<CARD-ID>: <Título>`) e registrar no Controle de Tempo do Jira (`jira_add_worklog`).
    - Usar `jira_add_comment` e `jira_transition` após a abertura da PR.
 
 ---
@@ -77,31 +80,34 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 
 Para garantir máxima velocidade, precisão e redução de custos, o ecossistema adota a regra do **"Modelo Certo para a Etapa Certa"** aliada à **Busca Cirúrgica com CodeGraph**:
 
-1. **Tarefas de Alto Raciocínio (`Model: 'pro'`):**
+1. **Tier de Alto Raciocínio (`Model: 'pro'` / `Claude 3.5 Sonnet` / `o1`):**
    - **Onde aplicar:** `cg-jira` (interpretação de regras de negócio, conformidade de cenários BDD contra o código-fonte) e `cg-code-review` (análise arquitetural e detecção de riscos/smells).
    - **Por quê:** Exigem raciocínio semântico profundo e capacidade crítica para evitar regressões ou omissões de requisitos.
 
-2. **Tarefas Mecânicas / Operacionais (`Model: 'flash'` ou `'flash_lite'`):**
-   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), e automações repetitivas de terminal/API (comentários pós-PR e transição de status).
-   - **Por quê:** São tarefas determinísticas e estruturadas. O modelo Flash responde com latência mínima e consome uma fração ínfima do custo de tokens.
+2. **Tier Rápido & Econômico (`Model: 'flash'` / `Claude 3.5 Haiku` / `GPT-4o mini`):**
+   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), e automações repetitivas de terminal/API (comentários pós-PR, transição de status, Toggl e Worklog).
+   - **Por quê:** São tarefas determinísticas e estruturadas. Modelos desse tier respondem com latência mínima e consomem uma fração ínfima do custo de tokens.
 
 3. **Eficiência de Contexto (CodeGraph MCP + Escopo Git Estrito):**
    - **Uso prioritário do CodeGraph:** Em repositórios indexados (onde existe `.codegraph/`, como o `cg_platform`), usar a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"` via shell) **antes** de `grep`/`find` ou da leitura completa de arquivos grandes para localizar símbolos, rotas, models e caminhos de chamada.
    - **Zero-Bloat em Git/PR:** Em `cg-git-commit` e `cg-github-pr`, restringir o contexto exclusivamente a `git status`, `git diff` e `git log`, evitando carregar arquivos inteiros do repositório na memória da sessão.
 
 4. **Diretriz para Construção e Lapidação das Skills:**
-   - Na orquestração (`cg-workflow`) ou ao delegar subprocessos, instruir o uso de subagentes via `invoke_subagent` com `Model: "flash"` para as fases mecânicas (commits, publicação da PR e atualização pós-PR no Jira).
-   - Reservar o modelo `pro` para validação de regras de negócio e revisão técnica.
+   - Na orquestração (`cg-workflow`) ou ao delegar subprocessos, instruir o uso de subagentes via `invoke_subagent` com o tier rápido (`flash`/`haiku`) para as fases mecânicas (commits, publicação da PR e atualização pós-PR no Jira/Toggl).
+   - Reservar o modelo avançado (`pro`/`sonnet`) para validação de regras de negócio e revisão técnica.
 
 ---
 
-## 🔗 Links e Integração Local
+## 🔗 Links e Integração Multi-Harness
 
-As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de execução do Antigravity CLI do usuário através do script `./install.sh`:
+As skills em desenvolvimento aqui são agnósticas e linkadas diretamente nos ambientes detectados via `./install.sh`:
 
-- `~/.gemini/antigravity-cli/skills/<skill-name>`  
-  ↳ `~/.agents/skills/<skill-name>`  
-  ↳ `/Users/ribeiroevandro/workspace/chatguru/cg-skills/skills/<skill-name>`
+- **Universal:** `~/.agents/skills/<skill-name>`
+- **Antigravity CLI:** `~/.gemini/antigravity-cli/skills/<skill-name>`
+- **Claude Code:** `~/.claude/skills/<skill-name>`
+- **Codex (OpenAI):** `~/.codex/skills/<skill-name>`
+- **Cursor IDE:** `~/.cursor/skills/<skill-name>`
+  ↳ Todas apontando para: `/Users/ribeiroevandro/workspace/chatguru/cg-skills/skills/<skill-name>`
 
 ---
 
@@ -125,3 +131,9 @@ As skills em desenvolvimento aqui estão linkadas diretamente com o ambiente de 
 ### Fase 3: Skills Específicas do Ecossistema ChatGuru (Concluída)
 - [x] `cg-code-review`: Auditoria de padrões ChatGuru (Flask Blueprints, isolamento multi-tenant, MongoEngine `.only()`, sinais CDC Kafka/SQS, detector `.review/detect.py` do CI)
 - [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`)
+- [x] Exemplos práticos estruturados em `docs/examples/` (PRs, Code Review e Jira)
+
+### Fase 4: Automação e Qualidade Avançada (Planejada)
+- [ ] Pipeline de CI via GitHub Actions para validação sintática das skills e symlinks
+- [ ] `cg-test-gen`: Scaffold de testes automatizados a partir dos cenários BDD do Jira
+- [ ] Script de verificação local de integridade (`verify.sh`)
