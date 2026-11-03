@@ -4,14 +4,17 @@ Este documento fornece exemplos prontos de configuração dos servidores MCP (*M
 
 ---
 
-## 🛠️ Servidores Utilizados e Tokens Necessários
+## 🛠️ Servidores Utilizados e Documentações Oficiais
 
-Antes de configurar o seu cliente, certifique-se de possuir:
-- **Jira:** Email e API Token da Atlassian (com acesso à instância da ChatGuru).
-- **Toggl:** API Token da conta Toggl Track.
-- **Context7:** API Key da plataforma Context7.
-- **Node.js (v18+):** Para execução de pacotes via `npx`.
-- **CodeGraph:** CLI do codegraph instalado e repositório indexado (`.codegraph/`).
+Abaixo estão os links oficiais dos pacotes e documentações dos servidores MCP:
+
+| Servidor MCP | Documentação / Repositório Oficial | Descrição e Autenticação |
+| :--- | :--- | :--- |
+| **`jira`** | [`@rui.branco/jira-mcp` (npm)](https://www.npmjs.com/package/@rui.branco/jira-mcp) | Integração com Jira Cloud API. Exige `JIRA_HOST`, `JIRA_EMAIL` e `JIRA_API_TOKEN` gerado em [Atlassian Account Tokens](https://id.atlassian.com/manage-profile/security/api-tokens). |
+| **`toggl`** | [`@togglhq/mcp` (GitHub)](https://github.com/toggl/mcp) | Servidor oficial da Toggl. Suporta autenticação interativa OAuth no primeiro comando ou via `TOGGL_API_TOKEN` obtido em [Toggl Profile](https://track.toggl.com/profile). |
+| **`codegraph`** | [`colbymchenry/codegraph` (GitHub)](https://github.com/colbymchenry/codegraph) | Motor de AST e Knowledge Graph local com kernel em Rust. Executado localmente via `codegraph serve --mcp` com repositório indexado (`.codegraph/`). |
+| **`context7`** | [Context7 Website & Docs](https://context7.com) | Documentações oficiais de bibliotecas atualizadas em tempo real. Exige API Key gratuita obtida no [Context7 Dashboard](https://context7.com/dashboard). |
+| **`playwright`** | [`@playwright/mcp` (GitHub)](https://github.com/microsoft/playwright-mcp) | Servidor oficial de automação de browser mantido pelo time do Playwright/Microsoft. |
 
 ---
 

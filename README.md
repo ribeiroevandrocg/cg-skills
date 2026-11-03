@@ -36,13 +36,13 @@ O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Proto
 
 ### Servidores MCP Utilizados
 
-| Servidor MCP | Provedor / Pacote | Papel no Fluxo ChatGuru |
+| Servidor MCP | Pacote / Documentação Oficial | Papel no Fluxo ChatGuru |
 | :--- | :--- | :--- |
-| **`jira`** | `@rui.branco/jira-mcp` | Comunicação direta com a API do Jira: leitura de tickets, extração de critérios BDD/regras, transição de status (`Em Progresso`, `Code Review`, `QA`, `Blocked`), postagem de comentários e registro de tempo (`jira_add_worklog`). Utilizado por `cg-jira` e `cg-workflow`. |
-| **`toggl`** | `@togglhq/mcp` | Gestão de tempo automatizada: inicia o timer ao começar um card (`<CARD-ID>: <Título>`) e para o timer ao finalizar a tarefa, sincronizando o tempo decorrido com o Jira Worklog. Utilizado por `cg-jira` e `cg-workflow`. |
-| **`codegraph`** | `codegraph serve --mcp` | Indexação semântica baseada em AST e grafo de chamadas do repositório (`cg_platform`). Permite localizar rotas, models e funções em uma chamada única (`codegraph_explore`), evitando leituras massivas de arquivos monolíticos. |
-| **`context7`** | `https://mcp.context7.com/mcp` | Resolução de documentação técnica oficial atualizada de bibliotecas e frameworks (Flask, MongoEngine, Pydantic, etc.). |
-| **`playwright`** | `@playwright/mcp` | Automação e navegação web/browser para inspeção de interface, verificação de fluxos e validação visual de telas. |
+| **`jira`** | [`@rui.branco/jira-mcp`](https://www.npmjs.com/package/@rui.branco/jira-mcp) | Comunicação direta com a API do Jira: leitura de tickets, extração de critérios BDD/regras, transição de status (`Em Progresso`, `Code Review`, `QA`, `Blocked`), postagem de comentários e registro de tempo (`jira_add_worklog`). Utilizado por `cg-jira` e `cg-workflow`. |
+| **`toggl`** | [`@togglhq/mcp`](https://github.com/toggl/mcp) | Gestão de tempo automatizada oficial da Toggl: inicia o timer ao começar um card (`<CARD-ID>: <Título>`) e para o timer ao finalizar a tarefa, sincronizando o tempo decorrido com o Jira Worklog. Utilizado por `cg-jira` e `cg-workflow`. |
+| **`codegraph`** | [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) | Indexação semântica baseada em AST e grafo de chamadas do repositório (`cg_platform`). Permite localizar rotas, models e funções em uma chamada única (`codegraph_explore`), evitando leituras massivas de arquivos monolíticos. |
+| **`context7`** | [Context7 Docs](https://context7.com) / [`@upstash/context7-mcp`](https://github.com/upstash/context7) | Resolução de documentação técnica oficial atualizada de bibliotecas e frameworks (Flask, MongoEngine, Pydantic, etc.). |
+| **`playwright`** | [`@playwright/mcp`](https://github.com/microsoft/playwright-mcp) | Servidor oficial da Microsoft/Playwright para automação e navegação web/browser, inspeção de acessibilidade e validação de telas. |
 
 ### Matriz de Integração (Skills ↔ MCPs)
 
