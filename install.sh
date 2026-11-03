@@ -2,38 +2,48 @@
 set -e
 
 # ChatGuru Skills Installer
-# Configura os links simbólicos necessários para o Antigravity CLI
+# Configura links simbólicos para múltiplos harnesses de IA:
+# - Antigravity CLI (~/.gemini/antigravity-cli/skills)
+# - Universal / Agentes (~/.agents/skills)
+# - Claude Code (~/.claude/skills)
+# - Codex / OpenAI (~/.codex/skills)
+# - Cursor (~/.cursor/skills)
 
 SKILLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/skills"
-AGENTS_DIR="$HOME/.agents/skills"
-GEMINI_DIR="$HOME/.gemini/antigravity-cli/skills"
 
-mkdir -p "$AGENTS_DIR"
-mkdir -p "$GEMINI_DIR"
+# Diretórios alvo por harness
+TARGET_DIRS=(
+  "$HOME/.agents/skills"
+  "$HOME/.gemini/antigravity-cli/skills"
+  "$HOME/.claude/skills"
+  "$HOME/.codex/skills"
+  "$HOME/.cursor/skills"
+)
 
-echo "Instalando ChatGuru Skills..."
+echo "Instalando ChatGuru Skills (Multi-Harness)..."
 
-# Remove symlinks quebrados (cg-*) caso alguma skill antiga tenha sido removida ou renomeada
-for dir in "$AGENTS_DIR" "$GEMINI_DIR"; do
-  for link in "$dir"/cg-*; do
-    if [ -L "$link" ] && [ ! -e "$link" ]; then
-      echo "-> Removendo link órfão: $(basename "$link") em $dir"
-      rm -f "$link"
-    fi
-  done
-done
-
-for skill in "$SKILLS_DIR"/*; do
-  if [ -d "$skill" ]; then
-    skill_name=$(basename "$skill")
-    echo "-> Vinculando skill: $skill_name"
+for dir in "${TARGET_DIRS[@]}"; do
+  # Cria o diretório caso pertença a um harness já presente no sistema ou diretório universal
+  parent_tool_dir="$(dirname "$dir")"
+  if [ -d "$parent_tool_dir" ] || [ "$dir" = "$HOME/.agents/skills" ]; then
+    mkdir -p "$dir"
     
-    # Symlink em ~/.agents/skills
-    ln -sfn "$skill" "$AGENTS_DIR/$skill_name"
-    
-    # Symlink em ~/.gemini/antigravity-cli/skills
-    ln -sfn "$AGENTS_DIR/$skill_name" "$GEMINI_DIR/$skill_name"
+    # Remove symlinks quebrados ou órfãos
+    for link in "$dir"/cg-*; do
+      if [ -L "$link" ] && [ ! -e "$link" ]; then
+        echo "-> Removendo link órfão: $(basename "$link") em $dir"
+        rm -f "$link"
+      fi
+    done
+
+    echo "-> Vinculando skills em: $dir"
+    for skill in "$SKILLS_DIR"/*; do
+      if [ -d "$skill" ]; then
+        skill_name=$(basename "$skill")
+        ln -sfn "$skill" "$dir/$skill_name"
+      fi
+    done
   fi
 done
 
-echo "Instalação concluída com sucesso!"
+echo "Instalação concluída com sucesso em todos os ambientes detectados!"
