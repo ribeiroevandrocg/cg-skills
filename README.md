@@ -75,8 +75,9 @@ Para usufruir de todas as capacidades do ecossistema:
    * Deve ter permissão para listar e abrir PRs no repositório `org-chatguru/cg-platform`.
 2. **Node.js (v18+):**
    * Necessário para a execução dos servidores MCP via `npx` (`@rui.branco/jira-mcp`, `@togglhq/mcp`, `@playwright/mcp`).
-3. **Configuração de MCPs (`~/.gemini/config/mcp_config.json`):**
-   * Certifique-se de que os tokens e variáveis de ambiente (Jira API Token, Toggl API Token, Context7 Key) estejam devidamente configurados no seu ambiente.
+3. **Configuração dos Servidores MCP:**
+   * Certifique-se de configurar os servidores MCP no cliente ou harness de sua preferência (Jira, Toggl, CodeGraph, Context7, Playwright).
+   * Consulte o guia detalhado com exemplos para cada harness em [docs/mcp-setup.md](docs/mcp-setup.md).
 4. **Indexação com CodeGraph:**
    * No repositório `cg_platform`, mantenha a pasta `.codegraph/` atualizada para aproveitar a busca instantânea sem consumo excessivo de tokens.
 
@@ -106,12 +107,14 @@ Qualquer atualização nos arquivos de `skills/` terá efeito imediato em todas 
 
 ### 2. Configurando os Servidores MCP no seu Harness
 
-Os servidores MCP (`jira`, `toggl`, `codegraph`, `context7`, `playwright`) funcionam de forma idêntica em qualquer ferramenta:
+Os servidores MCP (`jira`, `toggl`, `codegraph`, `context7`, `playwright`) funcionam em qualquer ferramenta compatível com o protocolo aberto:
 
-* **Antigravity CLI:** Configure em `~/.gemini/config/mcp_config.json`.
-* **Claude Code / Desktop:** Configure em `~/.claude/claude_desktop_config.json` ou execute `claude mcp add ...`.
-* **Cursor:** Configure em `.cursor/mcp.json` ou nas configurações de MCP da IDE.
-* **Codex / Outros:** Aponte para as mesmas definições de comando (`npx -y @rui.branco/jira-mcp`, `npx -y @togglhq/mcp`, etc.).
+* **Antigravity CLI:** `~/.gemini/config/mcp_config.json`
+* **Claude Code / Desktop:** `~/.claude/claude_desktop_config.json` ou `claude mcp add`
+* **Cursor:** `.cursor/mcp.json` ou Configurações Globais de MCP
+* **Codex / Outros:** Configuração stdio padrão
+
+📖 Para modelos JSON prontos de cada harness, consulte o guia dedicado em [docs/mcp-setup.md](docs/mcp-setup.md).
 
 > **Nota sobre Plugins (`token-optimizer`, `context-mode`, `ponytail`):** São aceleradores transparentes instalados no Antigravity CLI para compressão de saída de terminal e economia de contexto. As skills **não dependem deles** para funcionar em outros harnesses; em outros ambientes, as regras de engenharia e os comandos executam normalmente com os recursos nativos de cada harness.
 
