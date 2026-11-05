@@ -87,3 +87,12 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 3. Publique um comentário no card via `jira_add_comment` com o link da PR e o resumo das alterações.
 4. Exiba o comentário postado em bloco de citação (`>`) para o usuário.
 5. Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
+
+### Etapa 5: Registro no Diário / Segundo Cérebro (`cg-note` — Opt-in)
+> Esta etapa é executada de forma **opcional e transparente**. Se o usuário não tiver um vault do Obsidian configurado, ela é ignorada silenciosamente sem travar o fechamento do card.
+
+1. Verifique se o diretório do vault existe (`${OBSIDIAN_VAULT:-$HOME/Documents/notes}`).
+2. Se existir a pasta `chatguru/cards`:
+   - Salve/atualize a nota técnica em `chatguru/cards/<CARD-ID>.md` com os dados consolidados da entrega (resumo, link da PR, commits e tempo decorrido).
+   - Anexe a referência com link bidirecional (`[[chatguru/cards/<CARD-ID>|<CARD-ID>]]`) na seção `## 🏢 ChatGuru` da nota diária em `daily/<AAAA-MM-DD>.md`.
+3. Caso o vault não exista, conclua a execução normalmente sem emitir erros.
