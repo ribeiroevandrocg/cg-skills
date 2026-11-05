@@ -26,6 +26,7 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 | **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` + Toggl/Worklog em um fluxo guiado ponta a ponta. |
 | **`cg-code-review`** | Qualidade / Arquitetura | Auditoria técnica nos padrões ChatGuru (Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, Kafka/SQS, `.review/detect.py`). |
 | **`cg-api-docs`** | API / Contratos | Extração, validação e padronização de documentação de rotas (`routes_*` e API Pública `/api/v1`). |
+| **`cg-note`** | Diário / Obsidian | Registro de cards e diário técnico no segundo cérebro Markdown (totalmente opt-in e não bloqueante). |
 | **`cg-git-jira`** *(legado)* | Monolítica | Versão inicial que agregava todas as etapas (mantida para compatibilidade durante a migração). |
 
 ---
@@ -217,6 +218,24 @@ Extrai parâmetros, decorators de autenticação, status HTTP, envelopes JSON e 
   ```
   ```text
   /cg-api-docs gere a documentação da action chat_archive na API v1
+  ```
+
+---
+
+#### 7. `cg-note` — Segundo Cérebro & Diário Técnico (Opt-in)
+Registra o histórico técnico de cards em `chatguru/cards/<CARD>.md`, alimenta a timeline da nota diária em `daily/<DATA>.md` e permite registrar anotações em projetos pessoais (`pessoal/`). Se o usuário não tiver um vault do Obsidian configurado, a execução é encerrada silenciosamente sem travar nenhum comando.
+
+* **Fechar o dia e resumir as atividades trabalhadas:**
+  ```text
+  /cg-note feche meu dia de hoje
+  ```
+* **Registrar o progresso de um card avulso:**
+  ```text
+  /cg-note registre a entrega do card SN-96 no Obsidian
+  ```
+* **Anotar um insight ou ideia em projeto pessoal:**
+  ```text
+  /cg-note anote essa ideia no projeto pessoal MeuApp
   ```
 
 ---
