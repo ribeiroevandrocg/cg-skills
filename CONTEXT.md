@@ -20,6 +20,7 @@ Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O p
 4. **`cg-workflow`**: Meta-skill orquestradora ponta a ponta (inicia tarefa com branch + status + timer Toggl; finaliza com auditoria BDD + commits + PR + encerramento de timer/registro no Worklog do Jira + Code Review).
 5. **`cg-code-review`**: Especializada na revisão técnica e funcional nos padrões do `cg_platform` (confronto BDD vs PR, Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`).
 6. **`cg-api-docs`**: Especializada na extração, auditoria e padronização de contratos HTTP (Flask Blueprints em `routes/routes_*.py` e Actions da API Pública `POST /api/v1`).
+7. **`cg-note`**: Especializada no registro de cards e diário técnico no segundo cérebro Markdown/Obsidian (operação opt-in e não bloqueante para outros usuários).
 
 ```text
 cg-skills/
@@ -27,7 +28,8 @@ cg-skills/
 ├── CONTEXT.md                # Este documento de contexto para agentes de IA
 ├── install.sh                # Instalador e criador de symlinks multi-harness
 ├── docs/
-│   └── mcp-setup.md          # Guia de configuração dos MCPs para múltiplos clientes
+│   ├── mcp-setup.md          # Guia de configuração dos MCPs para múltiplos clientes
+│   └── examples/             # Gabarito de referências visuais (PRs, Code Review, Jira)
 └── skills/
     ├── cg-git-jira/          # (Legado/Compatibilidade) Versão monolítica inicial
     ├── cg-jira/              # [Ativa] BDD, status Jira, timer Toggl e Jira Worklog
@@ -35,7 +37,8 @@ cg-skills/
     ├── cg-github-pr/         # [Ativa] Montagem e abertura de PRs com gh
     ├── cg-workflow/          # [Ativa] Orquestrador ponta a ponta com Toggl/Worklog
     ├── cg-code-review/       # [Ativa] Auditoria técnica e funcional de PRs
-    └── cg-api-docs/          # [Ativa] Documentação e contratos de rotas HTTP
+    ├── cg-api-docs/          # [Ativa] Documentação e contratos de rotas HTTP
+    └── cg-note/              # [Ativa] Diário técnico e notas no Obsidian (opt-in)
 ```
 
 ---
