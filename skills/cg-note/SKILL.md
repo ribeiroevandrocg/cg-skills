@@ -51,13 +51,21 @@ $OBSIDIAN_VAULT/
 
 1. Verifique se `$OBSIDIAN_VAULT/chatguru/cards` existe. Se não existir, ignore.
 2. **Criar ou Atualizar a Nota do Card (`chatguru/cards/<CARD-ID>.md`):**
-   - Extraia os metadados confirmados da sessão (Jira ID, título do card, branch, link da PR, commits gerados e tempo decorrido no Toggl).
+   - Extraia os metadados da sessão (Jira ID, título do card, branch, link da PR, commits gerados e tempo decorrido no Toggl).
+   - Obtenha a data (`date +%Y-%m-%d`) e hora local atual (`date +%H:%M`).
+   - **Regra de Concisão e Escopo (Delta da Sessão):**
+     - O link da PR já dá acesso à árvore completa de commits e ao diff consolidado.
+     - **Nunca** copie todo o histórico passado da branch ou todos os commits antigos da PR.
+     - Em `🛠️ O que foi feito`, registre **apenas as alterações e entregas realizadas na sessão atual**.
+     - Em `📦 Commits da Sessão`, liste apenas os commits produzidos nesta intervenção (ou deixe vazio se não houver commits novos).
+     - Sempre inclua ou atualize o campo `- **Última Modificação:** <AAAA-MM-DD HH:MM>`.
    - Formate a nota baseando-se no modelo:
      ```markdown
      # Card: <CARD-ID> - <Título>
 
      - **Card Jira:** [<CARD-ID>](https://cguru.atlassian.net/browse/<CARD-ID>)
      - **Data:** <AAAA-MM-DD>
+     - **Última Modificação:** <AAAA-MM-DD HH:MM>
      - **Status:** <Em Progresso | Code Review | QA | Concluído>
      - **Branch:** `<branch_name>`
      - **PR:** [<URL da PR>](<URL da PR>)
@@ -66,25 +74,31 @@ $OBSIDIAN_VAULT/
      ---
 
      ## 🛠️ O que foi feito
-     - <Bullet points objetivos das entregas técnicas>
+     - <Bullet points objetivos apenas do que foi trabalhado nesta sessão>
 
-     ## 📦 Commits Atômicos
+     ## 📦 Commits da Sessão
      - `<hash>` - `<mensagem do commit>`
+
+     ## 📌 Pendências / Próximos Passos
+     - <Se houver itens a retomar>
      ```
 3. **Registrar na Nota Diária (`daily/AAAA-MM-DD.md`):**
-   - Obtenha a data atual no fuso local (`date +%Y-%m-%d`).
+   - Obtenha a data atual (`date +%Y-%m-%d`) e o horário (`date +%H:%M`).
    - Se a nota diária não existir, crie-a com o cabeçalho padrão:
      ```markdown
      # AAAA-MM-DD
 
      ## 🏢 ChatGuru
-     - [[chatguru/cards/<CARD-ID>|<CARD-ID>]]: <Título ou resumo da entrega> (PR #<NUM>).
+     - HH:MM | [[chatguru/cards/<CARD-ID>|<CARD-ID>]]: <Resumo conciso da entrega da sessão> (PR #<NUM>).
 
      ## 💡 Pessoal & Estudos
 
      ## 🧠 Reflexão / Retomada
      ```
-   - Se já existir, localize a seção `## 🏢 ChatGuru` e anexe a linha referenciando o card com link bidirecional (`[[chatguru/cards/<CARD-ID>|<CARD-ID>]]`).
+   - Se já existir:
+     - Localize a seção `## 🏢 ChatGuru`.
+     - Anexe a linha com o carimbo de horário local: `- HH:MM | [[chatguru/cards/<CARD-ID>|<CARD-ID>]]: <Resumo da sessão> (PR #<NUM>).`
+     - O horário funciona como marcador cronológico da jornada diária.
 
 ---
 
@@ -92,10 +106,11 @@ $OBSIDIAN_VAULT/
 *(Acionado quando o usuário diz: "Feche meu dia", "Atualize o diário de hoje", etc.)*
 
 1. Inspecione o histórico da sessão (ou commits recentes da data atual).
-2. Abra a nota diária correspondente em `daily/AAAA-MM-DD.md`.
-3. Preencha as atividades concluídas na seção `## 🏢 ChatGuru`.
-4. Se o usuário mencionar estudos ou tarefas pessoais na conversa, anexe em `## 💡 Pessoal & Estudos`.
-5. Apresente ao usuário um preview conciso do que foi gravado no diário.
+2. Obtenha a hora local atual (`HH:MM`).
+3. Abra a nota diária correspondente em `daily/AAAA-MM-DD.md`.
+4. Preencha ou anexe as atividades concluídas na seção `## 🏢 ChatGuru` com o prefixo de horário (`- HH:MM | ...`).
+5. Se o usuário mencionar estudos ou tarefas pessoais na conversa, anexe em `## 💡 Pessoal & Estudos` (com `- HH:MM | ...`).
+6. Apresente ao usuário um preview conciso do que foi gravado no diário.
 
 ---
 
