@@ -28,7 +28,7 @@ Skill dedicada à interação padronizada com o Jira e o Toggl no fluxo de engen
 1. **Inferência do Card ID:**
    - Se o usuário informar o ID (ex: `SN-96`, `TECH-1234`), utilize-o diretamente.
    - Caso não informe, extraia automaticamente da branch atual executando `git branch --show-current` (padrão `[A-Z]+-[0-9]+`).
-2. **Leitura do Ticket:**
+2. **Leitura do Ticket no Jira:**
    - Chame `jira_get_ticket` com o `issueKey` identificado.
    - Extraia e estruture:
      - **Resumo / Título** e **Status Atual**
@@ -36,6 +36,15 @@ Skill dedicada à interação padronizada com o Jira e o Toggl no fluxo de engen
      - **Objetivo e Regras de Negócio**
      - **Cenários BDD (`Dado / Quando / Então`)**
      - **Critérios de Aceite**
+3. **Consulta de Memória no Segundo Cérebro (Obsidian — Opt-in):**
+   - Verifique de forma não bloqueante se existe a nota do card no vault do Obsidian:
+     `${OBSIDIAN_VAULT:-$HOME/Documents/notes}/chatguru/cards/<CARD-ID>.md`
+   - Se o arquivo existir, leia-o cirurgicamente para recuperar o contexto prévio:
+     - **Última Modificação** e o que já foi entregue (`🛠️ O que foi feito`).
+     - **Pendências / Próximos Passos (`📌 Pendências / Próximos Passos`)**: essencial para dar continuidade imediata a tarefas pausadas ou correções de Code Review sem perder o fio da meada.
+   - Se encontrar registros anteriores, informe concisamente o desenvolvedor:
+     > *"Memória recuperada do Obsidian (última alteração: AAAA-MM-DD HH:MM). Pendências anteriores: [...]"*
+   - Caso o arquivo ou o vault não existam, siga adiante normalmente sem emitir avisos ou erros.
 
 ---
 

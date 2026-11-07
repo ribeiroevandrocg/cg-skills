@@ -124,3 +124,20 @@ $OBSIDIAN_VAULT/
 3. Se for um insight rápido ou nota solta:
    - Salve em `$OBSIDIAN_VAULT/pessoal/notas/<Titulo>.md` ou anexe na seção `## 💡 Pessoal & Estudos` do dia atual.
 4. Confirme para o usuário o caminho do arquivo onde o registro foi salvo.
+
+---
+
+### Modo 4: Consultar Memória Prévia de Card ou Docs Técnicos
+*(Acionado quando o usuário ou outra skill pede para verificar o contexto de um card, retomar trabalho ou consultar arquitetura interna)*
+
+1. **Consulta Cirúrgica de Card (`chatguru/cards/<CARD-ID>.md`):**
+   - Verifique se `$OBSIDIAN_VAULT/chatguru/cards/<CARD-ID>.md` existe.
+   - Se existir, leia o arquivo e extraia:
+     - Última data e horário de modificação.
+     - Resumo do que foi feito (`🛠️ O que foi feito`).
+     - Pendências e próximos passos registrados (`📌 Pendências / Próximos Passos`).
+   - Apresente um resumo sucinto ao desenvolvedor para restabelecer a continuidade.
+2. **Consulta a Guias de Arquitetura (`chatguru/docs/`):**
+   - Se a tarefa envolver padrões de projeto específicos (ex: autenticação, websockets, mongodb), verifique se há arquivos em `$OBSIDIAN_VAULT/chatguru/docs/`.
+   - Incorpore as decisões técnicas já documentadas para evitar que a IA tome caminhos divergentes do padrão da empresa.
+3. **Opt-in Total:** Se a pasta ou o arquivo não existirem, o agente segue o fluxo habitual sem alertar erro.
