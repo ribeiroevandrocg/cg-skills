@@ -36,6 +36,7 @@ $OBSIDIAN_VAULT/
 ├── daily/AAAA-MM-DD.md             # Linha do tempo única (o dia como um todo)
 ├── chatguru/
 │   ├── cards/<CARD-ID>.md          # Nota técnica detalhada do card (SN-96, TECH-6800)
+│   ├── specs/<CARD-ID>.md          # Especificações de arquitetura e fatiamento vertical
 │   └── docs/                       # Documentações internas de arquitetura
 └── pessoal/
     ├── projetos/<NomeProjeto>.md   # Ideias e projetos próprios livres
@@ -141,3 +142,33 @@ $OBSIDIAN_VAULT/
    - Se a tarefa envolver padrões de projeto específicos (ex: autenticação, websockets, mongodb), verifique se há arquivos em `$OBSIDIAN_VAULT/chatguru/docs/`.
    - Incorpore as decisões técnicas já documentadas para evitar que a IA tome caminhos divergentes do padrão da empresa.
 3. **Opt-in Total:** Se a pasta ou o arquivo não existirem, o agente segue o fluxo habitual sem alertar erro.
+
+---
+
+### Modo 5: Salvar Especificação Técnica / Alinhamento de Card ("to-spec")
+*(Acionado quando o usuário ou o `cg-workflow` conclui uma etapa de refinamento técnico/grilling antes da implementação)*
+
+1. Verifique se `$OBSIDIAN_VAULT/chatguru` existe e crie a pasta `specs/` se necessário (`mkdir -p "$OBSIDIAN_VAULT/chatguru/specs"`).
+2. Salve a especificação técnica em `chatguru/specs/<CARD-ID>.md` estruturada com:
+   ```markdown
+   # Especificação Técnica: <CARD-ID> - <Título>
+
+   - **Card:** [<CARD-ID>](https://cguru.atlassian.net/browse/<CARD-ID>)
+   - **Data de Alinhamento:** <AAAA-MM-DD HH:MM>
+   - **Branch:** `<branch_name>`
+
+   ## 🎯 Objetivo & Problema
+   - <Contexto do card e o problema a ser resolvido>
+
+   ## 💡 Solução & Decisões Arquiteturais
+   - <Decisões tomadas no alinhamento: schemas, collections, endpoints, fila síncrona/assíncrona>
+
+   ## 🍰 Fatiamento Vertical (Vertical Slicing)
+   - **Fatia 1:** <Camada inicial testável, ex: Schema + Rota de criação>
+   - **Fatia 2:** <Próxima camada, ex: Rota de listagem com filtros>
+   - **Fatia 3:** <Workers / Tarefas assíncronas / Frontend>
+
+   ## 🚫 Fora de Escopo (Out of Scope)
+   - <O que explicitamente NÃO será feito neste card para blindar contra scope creep>
+   ```
+3. Confirme de forma concisa para o desenvolvedor que a especificação técnica foi registrada no vault.
