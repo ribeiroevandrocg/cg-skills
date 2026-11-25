@@ -39,24 +39,26 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 
 ## Fluxo Orquestrado (Início ao Fechamento)
 
-### Etapa 0: Iniciar Tarefa ou Retomar Ajustes de Code Review (`cg-jira` + Toggl MCP)
+### Etapa 0: Iniciar Tarefa ou Retomar Ajustes de Code Review (`cg-jira` + Toggl MCP + Obsidian Memory)
 > Execute esta etapa quando o usuário pedir para **iniciar** um card (ex: *"iniciar SN-27"*, *"começar a trabalhar no SN-27"*) ou **retomar correções** após revisão de código. Caso o usuário já tenha concluído o desenvolvimento e peça apenas para **finalizar/entregar** o card, pule diretamente para a **Etapa 1**.
 
 1. Consulte o card via `jira_get_ticket` para extrair `<Título do Card>`, requisitos e eventual **Épico Pai (`parent`)**.
-2. Crie ou faça checkout da branch `<CARD-ID>` a partir da base correta (`origin/<EPIC_KEY>` ou `origin/development`).
-3. Mova o status do card no Jira para **Em Progresso** (`In Progress`) via `jira_transition`.
-4. **Inicie o cronômetro no Toggl** usando a ferramenta `time-entries` (`action: "start"`) do servidor MCP `toggl`:
+2. **Consultar Memória no Obsidian (Opt-in):** Verifique se `${OBSIDIAN_VAULT:-$HOME/Documents/notes}/chatguru/cards/<CARD-ID>.md` existe. Se existir, recupere o histórico técnico da última sessão (`🛠️ O que foi feito` e `📌 Pendências / Próximos Passos`) para orientar o plano de ação sem perder o contexto anterior.
+3. Crie ou faça checkout da branch `<CARD-ID>` a partir da base correta (`origin/<EPIC_KEY>` ou `origin/development`).
+4. Mova o status do card no Jira para **Em Progresso** (`In Progress`) via `jira_transition`.
+5. **Inicie o cronômetro no Toggl** usando a ferramenta `time-entries` (`action: "start"`) do servidor MCP `toggl`:
    - `description`: `"<CARD-ID>: <Título do Card>"` (ex: `"SN-27: Corrigir validação de webhook"`)
    - `type`: `"activity"`
    - Realize o handshake de confirmação (`confirm_token`) exigido pelo Toggl MCP.
-5. Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa.
+6. Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa.
 
 ---
 
 ### Etapa 1: Auditoria de Requisitos (`cg-jira`)
 1. Obtenha o ID do card (informado pelo usuário ou extraído de `git branch --show-current`).
 2. Consulte o ticket via `jira_get_ticket` para extrair **Objetivo**, **Regras**, **Cenários BDD**, **Critérios de Aceite** e o **Épico Pai (`parent`)**.
-3. Compare o `git status` e `git diff` atual com os requisitos do card e exiba a **Matriz de Conformidade**.
+3. Se houver nota do card no Obsidian (`chatguru/cards/<CARD-ID>.md`), cruze também as pendências técnicas anotadas anteriormente.
+4. Compare o `git status` e `git diff` atual com os requisitos do card e exiba a **Matriz de Conformidade**.
    - Se houver critérios críticos não atendidos ou erros evidentes no diff, avise o usuário antes de prosseguir para os commits.
 
 ### Etapa 2: Commits Atômicos (`cg-git-commit`)
@@ -87,3 +89,12 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 3. Publique um comentário no card via `jira_add_comment` com o link da PR e o resumo das alterações.
 4. Exiba o comentário postado em bloco de citação (`>`) para o usuário.
 5. Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
+
+### Etapa 5: Registro no Diário / Segundo Cérebro (`cg-note` — Opt-in)
+> Esta etapa é executada de forma **opcional e transparente**. Se o usuário não tiver um vault do Obsidian configurado, ela é ignorada silenciosamente sem travar o fechamento do card.
+
+1. Verifique se o diretório do vault existe (`${OBSIDIAN_VAULT:-$HOME/Documents/notes}`).
+2. Se existir a pasta `chatguru/cards`:
+   - Salve/atualize a nota técnica em `chatguru/cards/<CARD-ID>.md` com os dados consolidados da entrega (resumo, link da PR, commits e tempo decorrido).
+   - Anexe a referência com link bidirecional (`[[chatguru/cards/<CARD-ID>|<CARD-ID>]]`) na seção `## 🏢 ChatGuru` da nota diária em `daily/<AAAA-MM-DD>.md`.
+3. Caso o vault não exista, conclua a execução normalmente sem emitir erros.
