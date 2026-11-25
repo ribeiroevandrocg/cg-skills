@@ -14,11 +14,22 @@ description: >-
 
 Skill de revisão **funcional (Card Jira vs. PR)** e **técnica (Arquitetura `cg_platform`)** para validar tanto PRs de outros desenvolvedores do time quanto alterações locais antes de abrir uma PR.
 
-## ⚡ Model Tiering & Eficiência de Contexto (CodeGraph + Detector CI)
+## ⚡ Model Tiering & Eficiência de Contexto (Subagente `cg-reviewer` + CodeGraph)
 
 - **Modelo Obrigatório (`Model: 'pro'`):** Cruzar regras de negócio/BDD do Jira com o código e detectar falhas de isolamento multi-tenant, race conditions ou gargalos MongoEngine exige raciocínio analítico profundo. Execute sempre no modelo `pro`.
+- **Subagente Especialista `cg-reviewer` (Isolamento de Contexto):**
+  - Para evitar queimar 50k–100k tokens na conversa principal lendo diffs volumosos e outputs do CodeGraph, delegue a auditoria para um subagente isolado (`invoke_subagent`):
+    ```json
+    {
+      "TypeName": "research",
+      "Role": "ChatGuru Code Reviewer",
+      "Model": "pro",
+      "Prompt": "Execute a revisão funcional e técnica do card <CARD-ID> e PR #<NUM> seguindo a skill cg-code-review. Retorne apenas o Veredito Executivo, Matriz de Conformidade e Achados por Severidade."
+    }
+    ```
+  - O subagente consome os tokens de inspeção no seu sandbox e devolve para o chat principal apenas a síntese final com os achados (~1k tokens).
 - **Inspeção Cirúrgica (Jira + GitHub CLI + Branch Local + CodeGraph):**
-  1. **Leitura do Card Jira:** Chame `jira_get_ticket` com o ID do card (ex: `SA-47`, informado no prompt ou obtido via `git branch --show-current`) para extrair **Objetivo**, **Regras de Negócio**, **Cenários BDD** e **Critérios de Aceite**.
+  1. **Leitura do Card Jira:** Chame `jira_get_ticket` com o ID do card (ex: `SA-47`, informado no prompt ou obtido via `git branch --show-current`) para extrair **Objetivo**, **Regras de Negócio**, **Cenários BDD**, **Critérios de Aceite** e eventuais itens explicitamente **Fora de Escopo**.
   2. **Escopo da PR (`gh` ou Git Local):**
      - Se o número da PR foi informado (ex: `PR #1726`), execute:
        ```bash
@@ -37,12 +48,15 @@ Skill de revisão **funcional (Card Jira vs. PR)** e **técnica (Arquitetura `cg
 
 ---
 
-## 🎯 Eixo 1: Conformidade Funcional (A PR entrega o que o Card pede?)
+## 🎯 Eixo 1: Conformidade Funcional & Fronteiras de Escopo (Card Jira vs. PR)
 
 Sempre que houver um card Jira associado (informado pelo usuário ou inferido da branch), avalie item por item se a PR cumpre o que foi especificado:
 
 1. Confronte cada **Regra de Negócio**, **Cenário BDD (`Dado / Quando / Então`)** e **Critério de Aceite** do card com as alterações reais da PR.
-2. Monte a **Matriz de Entrega (Card vs. PR)**:
+2. **Respeito às Fronteiras e Fora de Escopo (*Out of Scope*):**
+   - Verifique se a PR se conteve dentro do objetivo do card e evitou *scope creep*.
+   - Caso encontre imperfeições em código legado vizinho que não foram alteradas pela PR e estão fora do escopo, **nunca classifique como BLOQUEIO**; aponte apenas como `🟢 SUGESTÃO` de débito técnico futuro.
+3. Monte a **Matriz de Entrega (Card vs. PR)**:
    - `✅ Atendido`: O critério foi implementado corretamente (cite `arquivo:linha` onde está a lógica).
    - `⚠️ Parcial / Com Ressalva`: O fluxo principal foi feito, mas faltou uma regra secundária, tratamento de borda ou critério do BDD.
    - `❌ Não Entregue`: Requisito explícito do card que não foi contemplado na PR.
