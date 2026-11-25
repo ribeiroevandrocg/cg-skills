@@ -18,13 +18,13 @@ Skill de revisão **funcional (Card Jira vs. PR)** e **técnica (Arquitetura `cg
 
 - **Modelo Obrigatório (`Model: 'pro'`):** Cruzar regras de negócio/BDD do Jira com o código e detectar falhas de isolamento multi-tenant, race conditions ou gargalos MongoEngine exige raciocínio analítico profundo. Execute sempre no modelo `pro`.
 - **Subagente Especialista `cg-reviewer` (Isolamento de Contexto):**
-  - Para evitar queimar 50k–100k tokens na conversa principal lendo diffs volumosos e outputs do CodeGraph, delegue a auditoria para um subagente isolado (`invoke_subagent`):
+  - Para evitar queimar 50k–100k tokens na conversa principal lendo diffs volumosos e outputs do CodeGraph, delegue a auditoria para o subagente nativo `cg-reviewer` (`agents/cg-reviewer.md`) via `invoke_subagent`:
     ```json
     {
-      "TypeName": "research",
+      "TypeName": "cg-reviewer",
       "Role": "ChatGuru Code Reviewer",
       "Model": "pro",
-      "Prompt": "Execute a revisão funcional e técnica do card <CARD-ID> e PR #<NUM> seguindo a skill cg-code-review. Retorne apenas o Veredito Executivo, Matriz de Conformidade e Achados por Severidade."
+      "Prompt": "Execute a revisão funcional e técnica do card <CARD-ID> e PR #<NUM> seguindo as regras de cg-reviewer.md. Retorne apenas o Veredito Executivo, Matriz de Conformidade e Achados por Severidade."
     }
     ```
   - O subagente consome os tokens de inspeção no seu sandbox e devolve para o chat principal apenas a síntese final com os achados (~1k tokens).

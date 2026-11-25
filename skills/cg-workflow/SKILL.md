@@ -27,9 +27,10 @@ Meta-skill orquestradora que conecta as três skills modulares do ecossistema Ch
 Para manter latência mínima e evitar explosão no consumo de tokens de entrada:
 
 1. **Isolamento de Contexto via Subagentes Especialistas:**
-   - Em vez de saturar a janela de contexto da conversa principal executando diffs volumosos, buscas amplas ou dezenas de testes, delegue para subagentes efêmeros (`invoke_subagent`):
-     - **Subagente `cg-reviewer` (`Role: 'Code Reviewer'`, `Model: 'pro'`):** Executa a checagem dos 5 guardrails da ChatGuru e conformidade com o card em seu próprio contexto, retornando apenas a tabela de conformidade e achados críticos (~1k tokens) para o orquestrador.
-     - **Subagente `cg-investigator` (`Role: 'Investigator'`, `Model: 'flash'`):** Realiza exploração pontual de arquivos e schemas quando necessário.
+   - Em vez de saturar a janela de contexto da conversa principal executando diffs volumosos, buscas amplas ou dezenas de testes, delegue para subagentes especialistas (`invoke_subagent`):
+     - **Subagente `cg-reviewer` (`TypeName: "cg-reviewer"`, `Model: 'pro'`):** Executa a checagem dos 5 guardrails da ChatGuru e conformidade com o card em seu próprio contexto, retornando apenas a tabela de conformidade e achados críticos (~1k tokens) para o orquestrador.
+     - **Subagente `cg-builder` (`TypeName: "cg-builder"`, `Model: 'flash'`):** Implementa fatias verticais pontuais de forma isolada, testável e sem poluir o chat principal.
+     - **Subagente `cg-investigator` (`TypeName: "cg-investigator"`, `Model: 'flash'`):** Realiza exploração pontual de arquivos e schemas com CodeGraph quando necessário.
 2. **Uso do CodeGraph MCP (`codegraph_explore`):**
    - Sempre que precisar localizar funções, verificar impactos de alterações ou inspecionar símbolos durante o workflow (em repositórios com `.codegraph/`), utilize a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"`) **antes** de `grep`/`find` ou `read_file` em arquivos grandes.
 3. **Alocação Inteligente de Modelos (`pro` vs `flash`):**
