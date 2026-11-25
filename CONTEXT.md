@@ -26,10 +26,14 @@ Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O p
 cg-skills/
 ├── README.md                 # Visão geral, catálogo e roadmap
 ├── CONTEXT.md                # Este documento de contexto para agentes de IA
-├── install.sh                # Instalador e criador de symlinks multi-harness
+├── install.sh                # Instalador e gerenciador multi-harness (skills + agents)
 ├── docs/
 │   ├── mcp-setup.md          # Guia de configuração dos MCPs para múltiplos clientes
 │   └── examples/             # Gabarito de referências visuais (PRs, Code Review, Jira)
+├── agents/                   # [Novos] Subagentes especialistas declarativos (Antigravity/Multi-harness)
+│   ├── cg-reviewer.md        # [Ativo] Auditor funcional e técnico dos 5 guardrails (Model: pro)
+│   ├── cg-builder.md         # [Ativo] Implementador de fatias verticais cirúrgicas (Model: flash)
+│   └── cg-investigator.md    # [Ativo] Explorador de schemas e rotas via CodeGraph (Model: flash)
 └── skills/
     ├── cg-git-jira/          # (Legado/Compatibilidade) Versão monolítica inicial
     ├── cg-jira/              # [Ativa] BDD, status Jira, timer Toggl e Jira Worklog

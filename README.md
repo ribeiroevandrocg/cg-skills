@@ -31,6 +31,18 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 
 ---
 
+## 🤖 Catálogo de Subagentes Especialistas (`agents/`)
+
+Definições declarativas nativas para execução de tarefas pesadas em contexto isolado e seguro (sandboxed):
+
+| Subagente | Modelo | Política | Responsabilidade Principal |
+| :--- | :--- | :--- | :--- |
+| **`cg-reviewer`** | `pro` | Sandboxed (Read-only) | Auditor técnico e funcional da ChatGuru. Confronta BDD vs PR diff, audita os 5 guardrails (`/tenant-scope`, auth decorators, pii-log, MongoEngine `.only()`, Kafka CDC) e devolve o veredito sintetizado (~1k tokens). |
+| **`cg-builder`** | `flash` | Sandboxed (Write) | Implementador cirúrgico de fatias verticais pontuais (*Vertical Slicing*), focado na menor alteração necessária e aderente à arquitetura. |
+| **`cg-investigator`** | `flash` | Sandboxed (Read-only) | Explorador estrutural de código, models MongoEngine, rotas e dependências utilizando CodeGraph MCP sem inchar o contexto principal. |
+
+---
+
 ## 🔌 Integração com Servidores MCP
 
 O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Protocol*) configurados no seu ambiente, garantindo precisão técnica, automação no Jira/Toggl e buscas semânticas sem sobrecarga de contexto.
