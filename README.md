@@ -20,13 +20,13 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 
 | Skill | Escopo | Responsabilidade Principal |
 | :--- | :--- | :--- |
-| **`cg-jira`** | Jira / Toggl | Leitura de tickets, timer no Toggl + Worklog incremental no Jira, checagem de BDD/critérios de aceite, comentários e transição de status. |
+| **`cg-jira`** | Jira / Toggl | Leitura de tickets, timer no Toggl + Worklog incremental no Jira, checagem de BDD/critérios de aceite, fronteiras Out-of-Scope, comentários e transição de status. |
 | **`cg-git-commit`** | Git / Commits | Geração de commits atômicos em inglês com escopo de arquivo (`feat(module): ...`) e checklist pré-commit sem menções de IA. |
 | **`cg-github-pr`** | GitHub / PR | Abertura de PR com `gh`, preview obrigatório com aprovação prévia e título padronizado em português com ID. |
-| **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` + Toggl/Worklog em um fluxo guiado ponta a ponta. |
-| **`cg-code-review`** | Qualidade / Arquitetura | Auditoria técnica nos padrões ChatGuru (Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, Kafka/SQS, `.review/detect.py`). |
+| **`cg-workflow`** | Orquestração | Conecta `cg-jira` + `cg-git-commit` + `cg-github-pr` + Toggl/Worklog com suporte a alinhamento técnico (grilling), fatiamento vertical e subagentes especialistas. |
+| **`cg-code-review`** | Qualidade / Arquitetura | Auditoria técnica nos padrões ChatGuru (Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, Kafka/SQS, `.review/detect.py`) via subagente isolado `cg-reviewer`. |
 | **`cg-api-docs`** | API / Contratos | Extração, validação e padronização de documentação de rotas (`routes_*` e API Pública `/api/v1`). |
-| **`cg-note`** | Diário / Obsidian | Registro de cards e diário técnico no segundo cérebro Markdown (totalmente opt-in e não bloqueante). |
+| **`cg-note`** | Diário / Obsidian | Registro de cards, especificações de arquitetura (`specs/`) e diário técnico no segundo cérebro Markdown (totalmente opt-in e não bloqueante). |
 | **`cg-git-jira`** *(legado)* | Monolítica | Versão inicial que agregava todas as etapas (mantida para compatibilidade durante a migração). |
 
 ---

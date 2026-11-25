@@ -14,13 +14,13 @@ Criar, testar, lapidar e manter um ecossistema de **skills modulares customizada
 
 Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O projeto agora adota uma **arquitetura modular baseada no Princípio da Responsabilidade Única (SRP)**:
 
-1. **`cg-jira`**: Especializada no Jira e controle de tempo (leitura de tickets, critérios BDD, timer no Toggl Track, worklog incremental no Jira, comentários pós-PR e transições de status).
+1. **`cg-jira`**: Especializada no Jira e controle de tempo (leitura de tickets, critérios BDD, fronteiras Out-of-Scope, timer no Toggl Track, worklog incremental no Jira, comentários pós-PR e transições de status).
 2. **`cg-git-commit`**: Especializada na criação de commits atômicos em inglês com escopo de arquivo, checklist estático pré-commit e sem menção de IA.
 3. **`cg-github-pr`**: Especializada na abertura de PRs com GitHub CLI (`gh`), preview de segurança obrigatório e títulos em português com ID do card.
-4. **`cg-workflow`**: Meta-skill orquestradora ponta a ponta (inicia tarefa com branch + status + timer Toggl; finaliza com auditoria BDD + commits + PR + encerramento de timer/registro no Worklog do Jira + Code Review).
-5. **`cg-code-review`**: Especializada na revisão técnica e funcional nos padrões do `cg_platform` (confronto BDD vs PR, Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`).
+4. **`cg-workflow`**: Meta-skill orquestradora ponta a ponta (inicia tarefa com branch + status + timer Toggl; suporte a refinamento técnico/grilling e fatiamento vertical; finaliza com auditoria BDD + commits + PR + encerramento de timer/registro no Worklog do Jira + Code Review).
+5. **`cg-code-review`**: Especializada na revisão técnica e funcional nos padrões do `cg_platform` (confronto BDD vs PR, Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`, executável via subagente `cg-reviewer` com isolamento de contexto).
 6. **`cg-api-docs`**: Especializada na extração, auditoria e padronização de contratos HTTP (Flask Blueprints em `routes/routes_*.py` e Actions da API Pública `POST /api/v1`).
-7. **`cg-note`**: Especializada no registro de cards e diário técnico no segundo cérebro Markdown/Obsidian (operação opt-in e não bloqueante para outros usuários).
+7. **`cg-note`**: Especializada no registro de cards, especificações de arquitetura (`specs/`) e diário técnico no segundo cérebro Markdown/Obsidian (operação opt-in e não bloqueante para outros usuários).
 
 ```text
 cg-skills/
