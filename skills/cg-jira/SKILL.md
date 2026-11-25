@@ -65,8 +65,11 @@ Após a abertura ou atualização de uma Pull Request:
 1. Adicione um comentário estruturado no card via `jira_add_comment` contendo:
    - Link direto da Pull Request criada no GitHub.
    - Resumo objetivo em bullet points das entregas técnicas realizadas.
-2. **Transparência obrigatória:** Reproduza na resposta ao usuário o texto exato do comentário postado utilizando bloco de citação (`>`).
-3. **Sem menção de IA:** Nunca inclua referências a agentes de IA ou LLMs no comentário.
+2. **Menções a Usuários no Jira:**
+   - **Sempre utilize `@Nome Completo`** diretamente no texto (ex: `@Laura Pereira Borges`, `@Cleber Delgado`, `@Wesley Sousa dos Santos`).
+   - **NUNCA utilize** marcações do tipo `[~accountid:...]` ou `[~username]`, pois o Jira Cloud renderiza essa sintaxe como texto puro literal e não ativa a menção/notificação do usuário.
+3. **Transparência obrigatória:** Reproduza na resposta ao usuário o texto exato do comentário postado utilizando bloco de citação (`>`).
+4. **Sem menção de IA:** Nunca inclua referências a agentes de IA ou LLMs no comentário.
 
 ---
 
