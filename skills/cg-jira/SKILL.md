@@ -36,6 +36,7 @@ Skill dedicada à interação padronizada com o Jira e o Toggl no fluxo de engen
      - **Objetivo e Regras de Negócio**
      - **Cenários BDD (`Dado / Quando / Então`)**
      - **Critérios de Aceite**
+     - **Fronteiras e Fora de Escopo (`Out of Scope`):** Identifique o que explicitamente não deve ser alterado ou refatorado nesta demanda para evitar *scope creep*.
 3. **Consulta de Memória no Segundo Cérebro (Obsidian — Opt-in):**
    - Verifique de forma não bloqueante se existe a nota do card no vault do Obsidian:
      `${OBSIDIAN_VAULT:-$HOME/Documents/notes}/chatguru/cards/<CARD-ID>.md`
@@ -48,7 +49,7 @@ Skill dedicada à interação padronizada com o Jira e o Toggl no fluxo de engen
 
 ---
 
-## 2. Matriz de Conformidade (Código vs. Card)
+## 2. Matriz de Conformidade & Fronteiras (Código vs. Card)
 
 Quando acionada para validar o desenvolvimento antes do commit ou PR:
 1. Inspecione as alterações atuais com `git status` e `git diff` (incluindo staged e unstaged).
@@ -56,6 +57,8 @@ Quando acionada para validar o desenvolvimento antes do commit ou PR:
 3. Apresente ao usuário uma tabela ou lista clara:
    - `[x]` Critério atendido (citando o arquivo/função correspondente).
    - `[ ]` Critério pendente ou parcialmente atendido (alertando o que falta antes de seguir).
+4. **Demarcação de Fora de Escopo (`Out of Scope`):**
+   - Aponte os itens ou arquivos tocados apenas tangencialmente que estão fora do escopo funcional do card, garantindo alinhamento mútuo antes do commit e da PR.
 
 ---
 
