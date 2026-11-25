@@ -22,15 +22,19 @@ Meta-skill orquestradora que conecta as três skills modulares do ecossistema Ch
 
 ---
 
-## ⚡ Estratégia de Execução: Model Tiering & CodeGraph
+## ⚡ Estratégia de Execução: Model Tiering, Subagentes & CodeGraph
 
 Para manter latência mínima e evitar explosão no consumo de tokens de entrada:
 
-1. **Uso do CodeGraph MCP (`codegraph_explore`):**
+1. **Isolamento de Contexto via Subagentes Especialistas:**
+   - Em vez de saturar a janela de contexto da conversa principal executando diffs volumosos, buscas amplas ou dezenas de testes, delegue para subagentes efêmeros (`invoke_subagent`):
+     - **Subagente `cg-reviewer` (`Role: 'Code Reviewer'`, `Model: 'pro'`):** Executa a checagem dos 5 guardrails da ChatGuru e conformidade com o card em seu próprio contexto, retornando apenas a tabela de conformidade e achados críticos (~1k tokens) para o orquestrador.
+     - **Subagente `cg-investigator` (`Role: 'Investigator'`, `Model: 'flash'`):** Realiza exploração pontual de arquivos e schemas quando necessário.
+2. **Uso do CodeGraph MCP (`codegraph_explore`):**
    - Sempre que precisar localizar funções, verificar impactos de alterações ou inspecionar símbolos durante o workflow (em repositórios com `.codegraph/`), utilize a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"`) **antes** de `grep`/`find` ou `read_file` em arquivos grandes.
-2. **Alocação Inteligente de Modelos (`pro` vs `flash`):**
-   - **Etapa 0 (Início da Tarefa + Timer Toggl):** Operação direta via MCP Jira + Toggl + Git (`Model: 'flash'` se delegada).
-   - **Etapa 1 (Auditoria BDD vs. Código):** Executar no agente principal (`Model: 'pro'`) — exige raciocínio crítico sobre regras de negócio.
+3. **Alocação Inteligente de Modelos (`pro` vs `flash`):**
+   - **Etapa 0 e 0.5 (Início da Tarefa, Grilling & Timer Toggl):** Interação e decisões de arquitetura no modelo principal (`pro`); chamadas mecânicas de MCP Toggl/Git em `flash`.
+   - **Etapa 1 (Auditoria BDD vs. Código):** Executar no agente principal ou subagente `cg-reviewer` (`Model: 'pro'`) — exige raciocínio crítico sobre regras de negócio.
    - **Etapa 2 (Commits Atômicos):** Tarefa mecânica. Ao delegar para subagente (`invoke_subagent`), especificar `Model: "flash"`, limitando a análise a `git status` e `git diff`.
    - **Etapa 3 (Preview e Publicação da PR):** Montar o preview apenas com base nos commits gerados e resumo do card (sem reler o código). Após o "Sim" do usuário, executar o push e `gh pr create` (se via subagente, `Model: "flash"`).
    - **Etapa 4 (Parada do Timer Toggl, Worklog, Comentário e Transição no Jira):** Operação direta via MCP Toggl e MCP Jira (se via subagente, `Model: "flash"`).
@@ -51,6 +55,22 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
    - `type`: `"activity"`
    - Realize o handshake de confirmação (`confirm_token`) exigido pelo Toggl MCP.
 6. Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa.
+
+---
+
+### Etapa 0.5: Refinamento Técnico ("Grilling"), Fronteiras e Fatiamento Vertical (Opcional para Features / Tarefas Complexas)
+> Utilize esta etapa quando o card for uma **Feature nova**, tiver múltiplos arquivos/camadas envolvidos ou requisitos de negócio abertos. Evite pular direto para a implementação sem alinhamento prévio.
+
+1. **Alinhamento Técnico ("Grilling"):**
+   - Investigue os modelos MongoEngine, Blueprints ou workers afetados via `codegraph_explore`.
+   - Formule de 2 a 3 perguntas pontuais de arquitetura ao desenvolvedor, **sempre fornecendo alternativas e uma opção recomendada** (ex: *"Devemos criar uma collection nova ou embutir no documento X? (Recomendado: embutir)"*, *"A ação da API deve ser síncrona ou disparada via Kafka/SQS?"*).
+2. **Definição de Fronteiras ("Out of Scope"):**
+   - Estabeleça explicitamente o que **NÃO** faz parte da entrega deste card (ex: refatorações de código legado vizinho, mudanças de schema não essenciais). Isso protege a tarefa contra *scope creep*.
+3. **Fatiamento Vertical (*Vertical Slicing*):**
+   - Se a tarefa for ampla, planeje a execução em fatias verticais menores de ponta a ponta (ex: *Fatia 1: Schema MongoEngine + Rota de criação*; *Fatia 2: Rota de listagem com filtros e `.only()`*).
+   - Após cada fatia, execute validação intermediária com o desenvolvedor antes de avançar para a próxima camada.
+4. **Registro de Especificação no Obsidian (Opt-in via `cg-note`):**
+   - Caso o vault exista, salve as decisões e contratos técnicos em `chatguru/specs/<CARD-ID>.md` ou na seção de escopo da nota do card.
 
 ---
 
