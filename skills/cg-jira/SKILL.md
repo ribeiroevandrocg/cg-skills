@@ -97,14 +97,20 @@ Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-27"* ou *"co
    ```
 5. Consulte `jira_get_transitions` e, caso o card ainda não esteja em **Em Progresso** (`In Progress`), mova-o via `jira_transition`.
 6. **Iniciar Cronômetro no Toggl (`time-entries` -> `start`):**
-   - Inicie o registro de tempo usando a ferramenta `time-entries` do servidor MCP `toggl` com `action: "start"` e:
+   - Obtenha o `project_id` do projeto **ChatGuru** (consulte via `projects` com `action: "list"` caso necessário; o ID no workspace ChatGuru é `4801125`).
+   - Inicie o registro de tempo usando a ferramenta `time-entries` do servidor MCP `toggl`.
+   - **IMPORTANTE (Estrutura do MCP Toggl):** Os parâmetros de início **DEVEM** ser passados obrigatoriamente dentro do campo `data`. Passá-los fora de `data` faz com que o servidor MCP ignore os campos silenciosamente, iniciando o timer como `(Sem descrição)` e sem projeto.
      ```json
      {
-       "description": "<CARD-ID>: <Título do Card>",
-       "type": "activity"
+       "action": "start",
+       "data": {
+         "description": "<CARD-ID>: <Título do Card>",
+         "project_id": 4801125,
+         "type": "activity"
+       }
      }
      ```
-   - Complete o handshake com o `confirm_token` até confirmar que o timer está rodando.
+   - Complete o handshake de mutação enviando o `confirm_token` retornado até certificar-se de que o timer está ativo com a descrição e o projeto configurados.
 7. Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
 
 ### 4.2. Enviar para Revisão (`Code Review`) e Sincronizar Tempo
