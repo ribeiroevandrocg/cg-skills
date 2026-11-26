@@ -52,9 +52,19 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 3. Crie ou faça checkout da branch `<CARD-ID>` a partir da base correta (`origin/<EPIC_KEY>` ou `origin/development`).
 4. Mova o status do card no Jira para **Em Progresso** (`In Progress`) via `jira_transition`.
 5. **Inicie o cronômetro no Toggl** usando a ferramenta `time-entries` (`action: "start"`) do servidor MCP `toggl`:
-   - `description`: `"<CARD-ID>: <Título do Card>"` (ex: `"SN-27: Corrigir validação de webhook"`)
-   - `type`: `"activity"`
-   - Realize o handshake de confirmação (`confirm_token`) exigido pelo Toggl MCP.
+   - Associe ao projeto **ChatGuru** (`project_id: 4801125`, consultável via `projects` -> `action: "list"`).
+   - **ATENÇÃO AO SCHEMA:** Os campos devem ser informados obrigatoriamente dentro do objeto `data` (campos na raiz são ignorados pelo MCP, gerando `(Sem descrição)` e sem projeto):
+     ```json
+     {
+       "action": "start",
+       "data": {
+         "description": "<CARD-ID>: <Título do Card>",
+         "project_id": 4801125,
+         "type": "activity"
+       }
+     }
+     ```
+   - Realize o handshake de confirmação (`confirm_token`) exigido pelo Toggl MCP até validar o timer em execução com descrição e projeto.
 6. Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa.
 
 ---
