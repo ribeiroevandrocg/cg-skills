@@ -4,10 +4,12 @@ description: >-
   Orquestrador ponta a ponta do fluxo de engenharia da ChatGuru combinando `cg-jira`,
   `cg-git-commit`, `cg-github-pr` e controle de tempo no Toggl + Jira Worklog: inicia a tarefa
   criando branch, movendo para Em Progresso e iniciando o timer no Toggl (`<CARD-ID>: <Título>`);
-  e ao finalizar, audita o card contra o código local, cria commits atômicos em inglês, abre a PR
-  em português mediante confirmação, para o timer do Toggl somando o tempo no Controle de Tempo do
-  Jira (`jira_add_worklog`) e move para Code Review. Use quando o usuário pedir para iniciar ou
-  finalizar um card, ou rodar o workflow completo de Git + Jira + Toggl + PR.
+  ao concluir a implementação, audita o card contra o código local, cria commits atômicos em inglês
+  e abre a PR em português mediante confirmação (mantendo o card em Em Progresso e o timer rodando
+  até o CI validar); e somente mediante solicitação explícita do usuário, para o timer do Toggl,
+  soma o tempo no Controle de Tempo do Jira (`jira_add_worklog`) e move para Code Review. Use
+  quando o usuário pedir para iniciar um card, abrir PR, enviar para Code Review ou rodar o
+  workflow de Git + Jira + Toggl + PR.
 ---
 
 # ChatGuru End-to-End Workflow (`cg-workflow`)
@@ -37,8 +39,8 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
    - **Etapa 0 e 0.5 (Início da Tarefa, Grilling & Timer Toggl):** Interação e decisões de arquitetura no modelo principal (`pro`); chamadas mecânicas de MCP Toggl/Git em `flash`.
    - **Etapa 1 (Auditoria BDD vs. Código):** Executar no agente principal ou subagente `cg-reviewer` (`Model: 'pro'`) — exige raciocínio crítico sobre regras de negócio.
    - **Etapa 2 (Commits Atômicos):** Tarefa mecânica. Ao delegar para subagente (`invoke_subagent`), especificar `Model: "flash"`, limitando a análise a `git status` e `git diff`.
-   - **Etapa 3 (Preview e Publicação da PR):** Montar o preview apenas com base nos commits gerados e resumo do card (sem reler o código). Após o "Sim" do usuário, executar o push e `gh pr create` (se via subagente, `Model: "flash"`).
-   - **Etapa 4 (Parada do Timer Toggl, Worklog, Comentário e Transição no Jira):** Operação direta via MCP Toggl e MCP Jira (se via subagente, `Model: "flash"`).
+   - **Etapa 3 (Preview e Publicação da PR):** Montar o preview apenas com base nos commits gerados e resumo do card (sem reler o código). Após o "Sim" do usuário, executar o push e `gh pr create` (se via subagente, `Model: "flash"`). **Parar o fluxo aqui por padrão** — não parar o timer nem mover o card para Code Review automaticamente.
+   - **Etapa 4 (Parada do Timer Toggl, Worklog, Comentário e Transição no Jira — Somente sob Pedido Explícito):** Operação direta via MCP Toggl e MCP Jira (se via subagente, `Model: "flash"`), acionada **exclusivamente** quando o usuário pedir explicitamente após o CI validar 100%.
 
 ---
 
@@ -109,17 +111,25 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
    - Comando exato (`git push -u origin ... && gh pr create ...`)
 3. **AGUARDE A CONFIRMAÇÃO EXPLÍCITA DO USUÁRIO.** Nunca faça push ou crie a PR sem o "Sim" do usuário.
 4. Após a confirmação, execute o comando e capture a URL da PR criada.
+5. **⚠️ Regra de Parada Obrigatória Pós-PR (CI em Andamento):**
+   - **NUNCA** mova o card para **Code Review** e **NUNCA** pare o timer do Toggl automaticamente após abrir ou atualizar a PR. O CI ainda não rodou 100% e podem surgir novos ajustes antes da revisão formal.
+   - Informe ao usuário a URL da PR criada e sinalize explicitamente que o **card permanece em `Em Progresso`** e o **timer no Toggl continua ativo** aguardando a validação do CI.
+   - Só avance para a **Etapa 4** quando o usuário solicitar explicitamente (ex: *"CI verde, pode mover para Code Review e parar o timer"*).
 
-### Etapa 4: Sincronização de Tempo (Toggl -> Jira) e Fechamento (`cg-jira`)
-1. **Parar Timer no Toggl:**
+### Etapa 4: Envio para Code Review e Sincronização de Tempo (`cg-jira` — ⚠️ Somente sob Solicitação Explícita)
+> **Gatilho Obrigatório:** Execute esta etapa **APENAS** quando o usuário pedir explicitamente para mover o card para **Code Review** e/ou **parar o timer no Toggl** (ex: após confirmar que o CI passou 100% e não há mais alterações pendentes). **Jamais execute automaticamente ao final da Etapa 3.**
+> Caso o usuário peça apenas uma das ações (por exemplo, somente parar o timer ou somente mover para Code Review), execute estritamente o que foi solicitado sem disparar a outra ação sem confirmação.
+
+1. **Parar Timer no Toggl (quando solicitado explicitamente):**
    - Verifique o timer em execução com `time-entries` (`action: "tracking-get-tracked-time-entry"`).
    - Se houver timer rodando para `<CARD-ID>`, encerre-o com `time-entries` (`action: "stop"`, confirmando via `confirm_token`) e apure a duração da sessão no formato do Jira (`Xh Ym`, ex: `1h 20m` ou `35m`).
-2. **Atualizar "Controle de Tempo" no Jira (Soma Incremental):**
+2. **Atualizar "Controle de Tempo" no Jira (Soma Incremental, após parar o timer):**
    - Registre o tempo da sessão no Jira via `jira_add_worklog` (`issueKey: "<CARD-ID>"`, `timeSpent: "<Xh Ym>"`).
    - O Jira soma automaticamente cada novo worklog ao tempo já registrado anteriormente no card — garantindo que, se o card voltar de **Code Review** para novas correções, o tempo das novas sessões seja somado ao histórico existente sem sobrescrever nada.
-3. Publique um comentário no card via `jira_add_comment` com o link da PR e o resumo das alterações.
-4. Exiba o comentário postado em bloco de citação (`>`) para o usuário.
-5. Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
+3. **Comentar e Mover para Code Review (quando solicitado explicitamente):**
+   - Publique um comentário no card via `jira_add_comment` com o link da PR e o resumo das alterações.
+   - Exiba o comentário postado em bloco de citação (`>`) para o usuário.
+   - Consulte `jira_get_transitions` e mova o card para **Code Review** (ex: transition ID `71`) via `jira_transition`.
 
 ### Etapa 5: Registro no Diário / Segundo Cérebro (`cg-note` — Opt-in)
 > Esta etapa é executada de forma **opcional e transparente**. Se o usuário não tiver um vault do Obsidian configurado, ela é ignorada silenciosamente sem travar o fechamento do card.
