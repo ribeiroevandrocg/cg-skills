@@ -27,6 +27,7 @@ Em vez de uma única skill monolítica que tenta fazer tudo ao mesmo tempo, o ec
 | **`cg-code-review`** | Qualidade / Arquitetura | Auditoria técnica nos padrões ChatGuru (Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, Kafka/SQS, `.review/detect.py`) via subagente isolado `cg-reviewer`. |
 | **`cg-api-docs`** | API / Contratos | Extração, validação e padronização de documentação de rotas (`routes_*` e API Pública `/api/v1`). |
 | **`cg-note`** | Diário / Obsidian | Registro de cards, especificações de arquitetura (`specs/`) e diário técnico no segundo cérebro Markdown (totalmente opt-in e não bloqueante). |
+| **`cg-report`** | Relatório / Liderança | Consolida Jira, GitHub (`gh`), Toggl (opcional) e Obsidian (opt-in) em resumo mensal Markdown (`resumo-mensal.md`) e apresentação executiva 16:9 (`apresentacao.html` + `apresentacao.pdf`). |
 | **`cg-git-jira`** *(legado)* | Monolítica | Versão inicial que agregava todas as etapas (mantida para compatibilidade durante a migração). |
 
 ---
@@ -65,9 +66,14 @@ O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Proto
 └────────┬────────┘     └────────────────────────────────────────────────────────┘
          │
          ├──► Jira MCP       (Leitura BDD, transições de status, worklog)
-         ├──► Toggl MCP      (Timer start/stop sincronizado com card)
+         ├──► Toggl MCP      (Timer start/stop sincronizado com card e reporte mensal)
          ├──► CodeGraph MCP  (Inspeção cirúrgica de símbolos e models)
-         └──► GitHub CLI     (Validação e abertura segura de PR via gh)
+         └──► GitHub CLI     (Validação, abertura segura de PR e métricas via gh)
+
+┌─────────────────┐     ┌────────────────────────────────────────────────────────┐
+│    cg-report    │ ──► │ Jira MCP + GitHub CLI + Toggl (opc.) + Obsidian (opt-in)│
+└────────┬────────┘     └────────────────────────────────────────────────────────┘
+         └──► resumo-mensal.md + report-data.json + apresentacao.html / .pdf
 ```
 
 ---
@@ -248,6 +254,24 @@ Registra o histórico técnico de cards em `chatguru/cards/<CARD>.md`, alimenta 
 * **Anotar um insight ou ideia em projeto pessoal:**
   ```text
   /cg-note anote essa ideia no projeto pessoal MeuApp
+  ```
+
+---
+
+#### 8. `cg-report` — Resumo Mensal & Apresentação Executiva para Liderança
+Consolida entregas do **Jira MCP**, PRs e Code Reviews do **GitHub CLI (`gh`)**, horas do **Toggl MCP** *(opcional)* e notas técnicas do **Obsidian** *(opt-in)* em um resumo executivo (`resumo-mensal.md`) e uma apresentação 16:9 interativa e exportável para PDF (`apresentacao.html` + `apresentacao.pdf`). Por padrão, as horas do Toggl ficam apenas na seção interna do Markdown (ocultas dos slides).
+
+* **Gerar resumo mensal individual e apresentação para os líderes:**
+  ```text
+  /cg-report gere meu resumo mensal de novembro e a apresentação para os líderes
+  ```
+* **Gerar visão de Squad / Projeto ou Épico:**
+  ```text
+  /cg-report gere o resumo mensal do épico SN-22 em novembro
+  ```
+* **Incluir o slide de distribuição de horas na apresentação:**
+  ```text
+  /cg-report gere meu resumo de novembro incluindo as horas do Toggl nos slides
   ```
 
 ---

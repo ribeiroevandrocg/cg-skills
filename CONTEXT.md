@@ -21,6 +21,7 @@ Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O p
 5. **`cg-code-review`**: Especializada na revisão técnica e funcional nos padrões do `cg_platform` (confronto BDD vs PR, Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`, executável via subagente `cg-reviewer` com isolamento de contexto).
 6. **`cg-api-docs`**: Especializada na extração, auditoria e padronização de contratos HTTP (Flask Blueprints em `routes/routes_*.py` e Actions da API Pública `POST /api/v1`).
 7. **`cg-note`**: Especializada no registro de cards, especificações de arquitetura (`specs/`) e diário técnico no segundo cérebro Markdown/Obsidian (operação opt-in e não bloqueante para outros usuários).
+8. **`cg-report`**: Especializada na geração de resumo mensal executivo (`resumo-mensal.md`) e apresentação 16:9 (`apresentacao.html` + `apresentacao.pdf` via `scripts/build_deck.py`), consolidando Jira MCP, GitHub CLI (`gh`), Toggl MCP (opcional) e Obsidian (`cg-note`, opt-in) com escopo individual ou por Squad/Projeto/Épico.
 
 ```text
 cg-skills/
@@ -42,7 +43,8 @@ cg-skills/
     ├── cg-workflow/          # [Ativa] Orquestrador ponta a ponta com Toggl/Worklog
     ├── cg-code-review/       # [Ativa] Auditoria técnica e funcional de PRs
     ├── cg-api-docs/          # [Ativa] Documentação e contratos de rotas HTTP
-    └── cg-note/              # [Ativa] Diário técnico e notas no Obsidian (opt-in)
+    ├── cg-note/              # [Ativa] Diário técnico e notas no Obsidian (opt-in)
+    └── cg-report/            # [Ativa] Resumo mensal executivo e apresentação HTML/PDF
 ```
 
 ---
@@ -88,11 +90,11 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 Para garantir máxima velocidade, precisão e redução de custos, o ecossistema adota a regra do **"Modelo Certo para a Etapa Certa"** aliada à **Busca Cirúrgica com CodeGraph**:
 
 1. **Tier de Alto Raciocínio (`Model: 'pro'` / `Claude 3.5 Sonnet` / `o1`):**
-   - **Onde aplicar:** `cg-jira` (interpretação de regras de negócio, conformidade de cenários BDD contra o código-fonte) e `cg-code-review` (análise arquitetural e detecção de riscos/smells).
-   - **Por quê:** Exigem raciocínio semântico profundo e capacidade crítica para evitar regressões ou omissões de requisitos.
+   - **Onde aplicar:** `cg-jira` (interpretação de regras de negócio, conformidade de cenários BDD contra o código-fonte), `cg-code-review` (análise arquitetural e detecção de riscos/smells) e `cg-report` (Fase 2: curadoria e tradução de entregas técnicas para impacto de negócio).
+   - **Por quê:** Exigem raciocínio semântico profundo e capacidade crítica para evitar regressões, omissões de requisitos ou relatórios meramente técnicos.
 
 2. **Tier Rápido & Econômico (`Model: 'flash'` / `Claude 3.5 Haiku` / `GPT-4o mini`):**
-   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), e automações repetitivas de terminal/API (comentários pós-PR, transição de status, Toggl e Worklog).
+   - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), `cg-report` (Fase 1 de coleta multi-fonte e Fase 3 de persistência/renderização via `build_deck.py`) e automações repetitivas de terminal/API (comentários pós-PR, transição de status, Toggl e Worklog).
    - **Por quê:** São tarefas determinísticas e estruturadas. Modelos desse tier respondem com latência mínima e consomem uma fração ínfima do custo de tokens.
 
 3. **Eficiência de Contexto (CodeGraph MCP + Escopo Git Estrito):**
