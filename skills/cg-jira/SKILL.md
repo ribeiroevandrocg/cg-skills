@@ -113,8 +113,10 @@ Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-27"* ou *"co
    - Complete o handshake de mutação enviando o `confirm_token` retornado até certificar-se de que o timer está ativo com a descrição e o projeto configurados.
 7. Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
 
-### 4.2. Enviar para Revisão (`Code Review`) e Sincronizar Tempo
-Imediatamente após abrir ou atualizar a PR (ou concluir uma rodada de correções do Code Review):
+### 4.2. Enviar para Revisão (`Code Review`) e Sincronizar Tempo *(⚠️ Somente sob Solicitação Explícita)*
+> **Importante:** Abrir ou atualizar uma PR **NÃO** deve disparar esta etapa automaticamente. Enquanto o CI não concluir 100%, o card deve permanecer em **Em Progresso** e o timer no Toggl deve continuar rodando para contabilizar eventuais ajustes. Execute apenas quando o desenvolvedor pedir explicitamente (ex: *"CI verde, mova para Code Review e pare o timer"*).
+
+Quando solicitado explicitamente pelo desenvolvedor:
 1. **Parar Cronômetro no Toggl e Apurar Tempo da Sessão:**
    - Consulte o timer em andamento via `time-entries` com `action: "tracking-get-tracked-time-entry"`.
    - Caso haja um timer ativo referente ao `<CARD-ID>`, pare-o chamando `time-entries` com `action: "stop"` (realizando o handshake de `confirm_token`).
