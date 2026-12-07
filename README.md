@@ -209,20 +209,24 @@ Monta o preview completo da PR em português (`<type>(<CARD-ID>): <Título>`) us
 
 ---
 
-#### 5. `cg-workflow` — O "Piloto Automático" de Início e Fim de Tarefa
-Orquestra desde o início da atuação no card (criação da branch + status `Em Progresso` + timer no Toggl) até a entrega final:
+#### 5. `cg-workflow` — Orquestração Segura de Início, PR e Code Review
+Orquestra desde o início da atuação no card (criação da branch + status `Em Progresso` + timer no Toggl) até a publicação da PR e o envio explícito para revisão:
 1. Audita o código contra o BDD do card no Jira (`cg-jira`);
 2. Cria os commits atômicos em inglês validados pelo linter (`cg-git-commit`);
-3. Exibe o preview da PR e aguarda seu **"Sim"** para publicar no GitHub (`cg-github-pr`);
-4. Para o timer no Toggl, soma o tempo trabalhado no **Controle de Tempo (Worklog)** do Jira (`jira_add_worklog`), comenta o link da PR e move o card para **Code Review** (`cg-jira`).
+3. Exibe o preview da PR e aguarda seu **"Sim"** para publicar no GitHub (`cg-github-pr`) — **mantendo o card em `Em Progresso` e o timer no Toggl rodando** até o CI finalizar 100%;
+4. **Somente mediante pedido explícito** (após CI verde), para o timer no Toggl, soma o tempo trabalhado no **Controle de Tempo (Worklog)** do Jira (`jira_add_worklog`), comenta o link da PR e move o card para **Code Review** (`cg-jira`).
 
 * **Iniciar uma tarefa pelo workflow:**
   ```text
   /cg-workflow inicie o card SN-27
   ```
-* **Finalizar a tarefa (commits + PR + encerrar timer Toggl/somar Worklog + Code Review):**
+* **Preparar commits e abrir a PR (mantendo card em Em Progresso e timer ativo durante o CI):**
   ```text
-  /cg-workflow finalize o card SN-27
+  /cg-workflow abra a PR do card SN-27
+  ```
+* **Após CI 100% verde — mover para Code Review e parar o timer:**
+  ```text
+  /cg-workflow CI verde, mova o card SN-27 para Code Review e pare o timer
   ```
 
 ---
