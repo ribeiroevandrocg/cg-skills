@@ -31,10 +31,12 @@ cg-skills/
 ├── docs/
 │   ├── mcp-setup.md          # Guia de configuração dos MCPs para múltiplos clientes
 │   └── examples/             # Gabarito de referências visuais (PRs, Code Review, Jira)
-├── agents/                   # [Novos] Subagentes especialistas declarativos (Antigravity/Multi-harness)
+├── agents/                   # Subagentes especialistas declarativos (Antigravity/Multi-harness)
 │   ├── cg-reviewer.md        # [Ativo] Auditor funcional e técnico dos 5 guardrails (Model: pro)
 │   ├── cg-builder.md         # [Ativo] Implementador de fatias verticais cirúrgicas (Model: flash)
 │   └── cg-investigator.md    # [Ativo] Explorador de schemas e rotas via CodeGraph (Model: flash)
+├── plugins/                  # Plugins nativos com hooks de ciclo de vida (Antigravity + Claude Code)
+│   └── cg-shunt/             # [Ativo] Guardrails PreToolUse contra leituras cegas de arquivos grandes
 └── skills/
     ├── cg-git-jira/          # (Legado/Compatibilidade) Versão monolítica inicial
     ├── cg-jira/              # [Ativa] BDD, status Jira, timer Toggl e Jira Worklog
@@ -97,8 +99,9 @@ Para garantir máxima velocidade, precisão e redução de custos, o ecossistema
    - **Onde aplicar:** `cg-git-commit` (análise pontual de diffs e mensagens de commit), `cg-github-pr` (montagem de template e comandos `gh`), `cg-report` (Fase 1 de coleta multi-fonte e Fase 3 de persistência/renderização via `build_deck.py`) e automações repetitivas de terminal/API (comentários pós-PR, transição de status, Toggl e Worklog).
    - **Por quê:** São tarefas determinísticas e estruturadas. Modelos desse tier respondem com latência mínima e consomem uma fração ínfima do custo de tokens.
 
-3. **Eficiência de Contexto (CodeGraph MCP + Escopo Git Estrito):**
+3. **Eficiência de Contexto (CodeGraph MCP + Guardrails `cg-shunt` + Escopo Git Estrito):**
    - **Uso prioritário do CodeGraph:** Em repositórios indexados (onde existe `.codegraph/`, como o `cg_platform`), usar a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"` via shell) **antes** de `grep`/`find` ou da leitura completa de arquivos grandes para localizar símbolos, rotas, models e caminhos de chamada.
+   - **Hard Gate com `cg-shunt`:** O plugin `plugins/cg-shunt/` aplica hooks `PreToolUse` (Antigravity e Claude Code) que bloqueiam leituras cegas de arquivos > 350 linhas (ou docs > 800 linhas) via `read_file`/`view_file`/`Read` ou `cat`/`head`/`tail` no terminal, redirecionando automaticamente para `codegraph_explore`, `cg-investigator` (`flash`) ou leitura fatiada.
    - **Zero-Bloat em Git/PR:** Em `cg-git-commit` e `cg-github-pr`, restringir o contexto exclusivamente a `git status`, `git diff` e `git log`, evitando carregar arquivos inteiros do repositório na memória da sessão.
 
 4. **Diretriz para Construção e Lapidação das Skills:**

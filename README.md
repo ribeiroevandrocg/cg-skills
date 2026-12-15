@@ -44,6 +44,14 @@ Definições declarativas nativas para execução de tarefas pesadas em contexto
 
 ---
 
+## 🛡️ Plugins & Guardrails (`plugins/`)
+
+| Plugin | Harnesses | Responsabilidade Principal |
+| :--- | :--- | :--- |
+| **`cg-shunt`** | Antigravity + Claude Code | Hooks `PreToolUse` sem dependências externas que bloqueiam leituras cegas de arquivos grandes (> 350 linhas de código / > 800 linhas de docs) via `read_file`/`Read` ou `cat`/`head`/`tail`, redirecionando para `codegraph_explore`, `cg-investigator` (`flash`) ou leitura fatiada. Inclui suíte de 41 evals determinísticos (`bash plugins/cg-shunt/evals/run.sh`). |
+
+---
+
 ## 🔌 Integração com Servidores MCP
 
 O ecossistema `cg-skills` opera integrado a servidores MCP (*Model Context Protocol*) configurados no seu ambiente, garantindo precisão técnica, automação no Jira/Toggl e buscas semânticas sem sobrecarga de contexto.
