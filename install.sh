@@ -14,6 +14,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$SCRIPT_DIR/skills"
 AGENTS_SRC="$SCRIPT_DIR/agents"
+PLUGINS_SRC="$SCRIPT_DIR/plugins"
 
 # Diretórios base de harnesses suportados (usando symlinks)
 HARNESS_DIRS=(
@@ -25,6 +26,11 @@ HARNESS_DIRS=(
   "$HOME/.cursor"
 )
 
+# Harnesses com descoberta automática de plugins nativos (<base>/plugins/<name>)
+PLUGIN_HARNESS_DIRS=(
+  "$HOME/.gemini/config"
+)
+
 # Diretórios que exigem cópia física dos arquivos
 COPY_BASE_DIRS=(
   "$HOME/.gemini/antigravity/builtin"
@@ -34,9 +40,9 @@ usage() {
   echo "Uso: ./install.sh [OPÇÕES]"
   echo ""
   echo "Opções:"
-  echo "  (sem argumentos)  Instala e atualiza skills e subagentes nos harnesses detectados"
-  echo "  --uninstall       Remove todas as skills e subagentes ChatGuru (cg-*) de todos os diretórios"
-  echo "  --status          Lista o status atual das skills e agentes em cada harness"
+  echo "  (sem argumentos)  Instala e atualiza skills, subagentes e plugins nos harnesses detectados"
+  echo "  --uninstall       Remove todas as skills, subagentes e plugins ChatGuru (cg-*) de todos os diretórios"
+  echo "  --status          Lista o status atual das skills, agentes e plugins em cada harness"
   echo "  --help            Exibe esta ajuda"
   exit 0
 }
@@ -47,10 +53,10 @@ fi
 
 # Modo Desinstalação
 if [ "$1" = "--uninstall" ]; then
-  echo "Desinstalando ChatGuru Skills & Agents (cg-*)..."
+  echo "Desinstalando ChatGuru Skills, Agents & Plugins (cg-*)..."
   removed_count=0
   for base in "${HARNESS_DIRS[@]}" "${COPY_BASE_DIRS[@]}"; do
-    for subdir in skills agents; do
+    for subdir in skills agents plugins; do
       target_dir="$base/$subdir"
       if [ -d "$target_dir" ]; then
         for item in "$target_dir"/cg-*; do
@@ -108,6 +114,22 @@ if [ "$1" = "--status" ]; then
         [ "$found" -eq 0 ] && echo "     (nenhum agente ativo)"
       else
         echo "   [Subagents]: diretório inexistente"
+      fi
+
+      # Plugins (quando o harness suporta plugins nativos)
+      if [ -d "$base/plugins" ]; then
+        echo "   [Plugins]:"
+        found=0
+        for item in "$base/plugins"/cg-*; do
+          if [ -L "$item" ]; then
+            echo "     ✓ $(basename "$item") -> $(readlink "$item")"
+            found=1
+          elif [ -d "$item" ]; then
+            echo "     ✓ $(basename "$item") (diretório)"
+            found=1
+          fi
+        done
+        [ "$found" -eq 0 ] && echo "     (nenhum plugin cg-* ativo)"
       fi
     else
       echo "⚪ $base (diretório não existe)"
@@ -189,7 +211,32 @@ for base in "${HARNESS_DIRS[@]}"; do
   fi
 done
 
-# 2. Instalação via cópia física (harnesses como builtin do Antigravity)
+# 2. Instalação de plugins nativos via links simbólicos
+if [ -d "$PLUGINS_SRC" ]; then
+  for base in "${PLUGIN_HARNESS_DIRS[@]}"; do
+    if [ -d "$base" ]; then
+      mkdir -p "$base/plugins"
+
+      for link in "$base/plugins"/cg-*; do
+        if [ -L "$link" ] && [ ! -e "$link" ]; then
+          echo "-> Removendo link órfão: $(basename "$link") em $base/plugins"
+          rm -f "$link"
+        fi
+      done
+
+      for plugin in "$PLUGINS_SRC"/*; do
+        if [ -d "$plugin" ]; then
+          plugin_name=$(basename "$plugin")
+          ln -sfn "$plugin" "$base/plugins/$plugin_name"
+        fi
+      done
+
+      echo "-> Vinculados plugins nativos (symlinks) em: $base/plugins"
+    fi
+  done
+fi
+
+# 3. Instalação via cópia física (harnesses como builtin do Antigravity)
 for base in "${COPY_BASE_DIRS[@]}"; do
   if [ -d "$base" ]; then
     mkdir -p "$base/skills" "$base/agents"
