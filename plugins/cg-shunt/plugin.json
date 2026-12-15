@@ -1,0 +1,5 @@
+{
+  "name": "cg-shunt",
+  "version": "1.0.0",
+  "description": "PreToolUse guardrails that block blind full-file reads on large files and redirect to CodeGraph, cg-investigator (flash), or sliced reads."
+}

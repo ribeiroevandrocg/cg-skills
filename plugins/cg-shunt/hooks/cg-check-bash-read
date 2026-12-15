@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: block unpiped shell file dumps on large files (Antigravity + Claude Code)."""
+
+from __future__ import annotations
+
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _common as c
+
+FULL_READ_CMDS = frozenset({"cat", "less", "more", "bat", "nl"})
+SLICE_READ_CMDS = frozenset({"head", "tail"})
+ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*$")
+
+# Flags that consume a following argument token for these read commands
+VALUE_FLAGS: dict[str, frozenset[str]] = {
+    "bat": frozenset({"-l", "--language", "-r", "--line-range", "-H", "--highlight-line", "--theme", "--style"}),
+    "nl": frozenset({"-b", "-d", "-f", "-h", "-i", "-l", "-n", "-s", "-v", "-w"}),
+    "less": frozenset({"-p", "-P", "-x", "-j", "-z", "-#"}),
+    "more": frozenset({"-n"}),
+    "cat": frozenset(),
+}
+
+
+def _split_shell_segments(cmd: str) -> list[str]:
+    """Split a shell command on &&, ||, ;, and newlines outside quotes."""
+    segments: list[str] = []
+    buf: list[str] = []
+    in_single = False
+    in_double = False
+    escaped = False
+    i = 0
+    n = len(cmd)
+
+    while i < n:
+        ch = cmd[i]
+        if escaped:
+            buf.append(ch)
+            escaped = False
+            i += 1
+            continue
+        if ch == "\\" and not in_single:
+            buf.append(ch)
+            escaped = True
+            i += 1
+            continue
+        if ch == "'" and not in_double:
+            in_single = not in_single
+            buf.append(ch)
+            i += 1
+            continue
+        if ch == '"' and not in_single:
+            in_double = not in_double
+            buf.append(ch)
+            i += 1
+            continue
+
+        if not in_single and not in_double:
+            if ch in {";", "\n"}:
+                seg = "".join(buf).strip()
+                if seg:
+                    segments.append(seg)
+                buf = []
+                i += 1
+                continue
+            if cmd[i : i + 2] in {"&&", "||"}:
+                seg = "".join(buf).strip()
+                if seg:
+                    segments.append(seg)
+                buf = []
+                i += 2
+                continue
+
+        buf.append(ch)
+        i += 1
+
+    seg = "".join(buf).strip()
+    if seg:
+        segments.append(seg)
+    return segments
+
+
+def _has_unquoted_pipe_or_redirect(seg: str) -> bool:
+    """Return True if segment contains an unquoted pipe | or output redirect >."""
+    in_single = False
+    in_double = False
+    escaped = False
+    for ch in seg:
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and not in_single:
+            escaped = True
+            continue
+        if ch == "'" and not in_double:
+            in_single = not in_single
+            continue
+        if ch == '"' and not in_single:
+            in_double = not in_double
+            continue
+        if not in_single and not in_double and ch in {"|", ">"}:
+            return True
+    return False
+
+
+def _parse_head_tail(cmd_name: str, tokens: list[str]) -> tuple[str, int | None, list[str]]:
+    """Parse head/tail flags.
+
+    Returns (mode, count, files):
+      - mode == 'bytes': -c was used (small byte reads allowed)
+      - mode == 'from_line': tail -n +K (reads from line K to EOF)
+      - mode == 'lines': reads at most `count` lines (default 10)
+    """
+    mode = "lines"
+    count: int | None = 10
+    files: list[str] = []
+    i = 0
+    end_of_opts = False
+
+    while i < len(tokens):
+        tok = tokens[i]
+        if end_of_opts:
+            files.append(tok)
+            i += 1
+            continue
+        if tok == "--":
+            end_of_opts = True
+            i += 1
+            continue
+        if tok in {"-n", "--lines"} and i + 1 < len(tokens):
+            raw_n = tokens[i + 1].strip()
+            if raw_n.startswith("+") and cmd_name == "tail":
+                try:
+                    mode = "from_line"
+                    count = int(raw_n[1:])
+                except ValueError:
+                    count = None
+            else:
+                try:
+                    mode = "lines"
+                    count = abs(int(raw_n))
+                except ValueError:
+                    count = None
+            i += 2
+            continue
+        if tok.startswith("--lines="):
+            raw_n = tok.split("=", 1)[1].strip()
+            if raw_n.startswith("+") and cmd_name == "tail":
+                try:
+                    mode = "from_line"
+                    count = int(raw_n[1:])
+                except ValueError:
+                    count = None
+            else:
+                try:
+                    mode = "lines"
+                    count = abs(int(raw_n))
+                except ValueError:
+                    count = None
+            i += 1
+            continue
+        if tok.startswith("-n") and len(tok) > 2:
+            raw_n = tok[2:]
+            if raw_n.startswith("+") and cmd_name == "tail":
+                try:
+                    mode = "from_line"
+                    count = int(raw_n[1:])
+                except ValueError:
+                    count = None
+            else:
+                try:
+                    mode = "lines"
+                    count = abs(int(raw_n))
+                except ValueError:
+                    count = None
+            i += 1
+            continue
+        if re.fullmatch(r"-\d+", tok):
+            mode = "lines"
+            count = int(tok[1:])
+            i += 1
+            continue
+        if tok in {"-c", "--bytes"}:
+            mode = "bytes"
+            try:
+                count = abs(int(tokens[i + 1])) if i + 1 < len(tokens) else None
+            except ValueError:
+                count = None
+            i += 2
+            continue
+        if tok.startswith("-c") and len(tok) > 2:
+            mode = "bytes"
+            try:
+                count = abs(int(tok[2:]))
+            except ValueError:
+                count = None
+            i += 1
+            continue
+        if tok.startswith("-"):
+            i += 1
+            continue
+        files.append(tok)
+        i += 1
+
+    return mode, count, files
+
+
+def _parse_full_read_files(cmd_name: str, tokens: list[str]) -> list[str]:
+    files: list[str] = []
+    val_flags = VALUE_FLAGS.get(cmd_name, frozenset())
+    i = 0
+    end_of_opts = False
+
+    while i < len(tokens):
+        tok = tokens[i]
+        if end_of_opts:
+            files.append(tok)
+            i += 1
+            continue
+        if tok == "--":
+            end_of_opts = True
+            i += 1
+            continue
+        if tok in val_flags:
+            i += 2
+            continue
+        if tok.startswith("-"):
+            i += 1
+            continue
+        files.append(tok)
+        i += 1
+    return files
+
+
+def _check_segment(seg: str, effective_cwd: str | None, harness: str) -> tuple[str | None, str | None]:
+    """Check one command segment.
+
+    Returns (updated_cwd, deny_reason_or_none).
+    """
+    if _has_unquoted_pipe_or_redirect(seg):
+        return effective_cwd, None
+
+    try:
+        tokens = shlex.split(seg)
+    except ValueError:
+        return effective_cwd, None
+
+    # Strip leading env variable assignments (e.g. LC_ALL=C cat big.py)
+    idx = 0
+    while idx < len(tokens) and ENV_ASSIGN_RE.match(tokens[idx]):
+        idx += 1
+    tokens = tokens[idx:]
+    if not tokens:
+        return effective_cwd, None
+
+    cmd_name = os.path.basename(tokens[0])
+    args = tokens[1:]
+
+    # Track directory changes across chained commands (`cd repo && cat big.py`)
+    if cmd_name == "cd" and args:
+        target = args[0]
+        if target != "-":
+            new_dir = c.resolve_path(target, effective_cwd)
+            if new_dir is not None and new_dir.is_dir():
+                return str(new_dir), None
+        return effective_cwd, None
+
+    if cmd_name in SLICE_READ_CMDS:
+        mode, count, raw_files = _parse_head_tail(cmd_name, args)
+        if not raw_files:
+            return effective_cwd, None
+        if mode == "bytes" and count is not None and count <= 20000:
+            return effective_cwd, None
+        max_slice = c.env_int("CG_SHUNT_MAX_SLICE", c.DEFAULT_MAX_SLICE)
+
+        for raw in raw_files:
+            path = c.resolve_path(raw, effective_cwd)
+            if path is None or not path.is_file() or c.is_exempt_path(path) or c.is_binary_file(path):
+                continue
+            threshold = c.threshold_for(path)
+            lines = c.count_lines(path)
+            if lines <= threshold:
+                continue
+
+            if mode == "lines":
+                if count is not None and count <= max_slice:
+                    continue
+                reason = c.build_redirect_reason(
+                    harness=harness,
+                    summary=f"`{cmd_name}` requested {count} lines of {path.name} ({lines} lines total; max slice: {max_slice})",
+                    cwd=effective_cwd,
+                    file_path=path,
+                    source="bash",
+                )
+                return effective_cwd, reason
+            if mode == "from_line":
+                start = count if (count is not None and count > 0) else 1
+                remaining = max(0, lines - start + 1)
+                if remaining <= threshold:
+                    continue
+                reason = c.build_redirect_reason(
+                    harness=harness,
+                    summary=f"`{cmd_name} -n +{start}` would dump {remaining} lines of {path.name} (threshold: {threshold})",
+                    cwd=effective_cwd,
+                    file_path=path,
+                    source="bash",
+                )
+                return effective_cwd, reason
+        return effective_cwd, None
+
+    if cmd_name in FULL_READ_CMDS:
+        raw_files = _parse_full_read_files(cmd_name, args)
+        if not raw_files:
+            return effective_cwd, None
+
+        total_lines = 0
+        min_threshold = c.env_int("CG_SHUNT_MIN_LINES", c.DEFAULT_MIN_LINES)
+        checked_paths: list[tuple[Path, int, int]] = []
+
+        for raw in raw_files:
+            path = c.resolve_path(raw, effective_cwd)
+            if path is None or not path.is_file() or c.is_exempt_path(path) or c.is_binary_file(path):
+                continue
+            threshold = c.threshold_for(path)
+            lines = c.count_lines(path)
+            checked_paths.append((path, lines, threshold))
+            total_lines += lines
+            if lines > threshold:
+                reason = c.build_redirect_reason(
+                    harness=harness,
+                    summary=f"`{cmd_name}` on {path.name} would read {lines} lines (threshold: {threshold})",
+                    cwd=effective_cwd,
+                    file_path=path,
+                    source="bash",
+                )
+                return effective_cwd, reason
+
+        # Catch multi-file concatenation dumps (`cat a.py b.py c.py` > threshold)
+        if len(checked_paths) > 1 and total_lines > min_threshold:
+            names = ", ".join(p.name for p, _, _ in checked_paths[:3])
+            if len(checked_paths) > 3:
+                names += f" (+{len(checked_paths) - 3})"
+            reason = c.build_redirect_reason(
+                harness=harness,
+                summary=f"`{cmd_name}` across {len(checked_paths)} files ({names}) would read {total_lines} lines (threshold: {min_threshold})",
+                cwd=effective_cwd,
+                file_path=checked_paths[0][0],
+                source="bash",
+            )
+            return effective_cwd, reason
+
+    return effective_cwd, None
+
+
+def main() -> int:
+    if c.is_disabled():
+        c.allow()
+        return 0
+
+    payload = c.read_stdin_json()
+    if payload is None:
+        c.allow()
+        return 0
+
+    harness = c.detect_harness(payload)
+    if harness is None:
+        c.allow()
+        return 0
+
+    cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+    if harness == "antigravity":
+        tool_call = payload.get("toolCall") or {}
+        args = tool_call.get("args") or {}
+        command = args.get("CommandLine") or ""
+    else:
+        args = payload.get("tool_input") or {}
+        command = args.get("command") or ""
+
+    if not isinstance(command, str) or not command.strip():
+        c.allow()
+        return 0
+
+    effective_cwd = cwd
+    for seg in _split_shell_segments(command):
+        effective_cwd, deny_reason = _check_segment(seg, effective_cwd, harness)
+        if deny_reason:
+            c.deny(harness, deny_reason)
+            return 0
+
+    c.allow()
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception:  # noqa: BLE001 — fail open so a hook bug never blocks tool calls
+        c.allow()
+        sys.exit(0)

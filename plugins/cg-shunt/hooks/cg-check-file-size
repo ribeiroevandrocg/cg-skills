@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: block blind full-file reads on large files (Antigravity + Claude Code)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _common as c
+
+
+def _to_int(val: object) -> int | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def main() -> int:
+    if c.is_disabled():
+        c.allow()
+        return 0
+
+    payload = c.read_stdin_json()
+    if payload is None:
+        c.allow()
+        return 0
+
+    harness = c.detect_harness(payload)
+    if harness is None:
+        c.allow()
+        return 0
+
+    cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+    max_slice = c.env_int("CG_SHUNT_MAX_SLICE", c.DEFAULT_MAX_SLICE)
+
+    if harness == "antigravity":
+        tool_call = payload.get("toolCall") or {}
+        args = tool_call.get("args") or {}
+        raw_path = args.get("Path") or args.get("AbsolutePath") or ""
+        start_line = _to_int(args.get("StartLine"))
+        end_line = _to_int(args.get("EndLine"))
+        byte_offset = _to_int(args.get("ByteOffset"))
+        limit = None
+    else:
+        args = payload.get("tool_input") or {}
+        raw_path = args.get("file_path") or ""
+        start_line = _to_int(args.get("offset"))
+        end_line = None
+        byte_offset = None
+        limit = _to_int(args.get("limit"))
+
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        c.allow()
+        return 0
+
+    path = c.resolve_path(raw_path.strip(), cwd)
+    if path is None or not path.is_file():
+        c.allow()
+        return 0
+
+    if c.is_exempt_path(path) or c.is_binary_file(path):
+        c.allow()
+        return 0
+
+    # Byte-offset continuation is always a targeted read.
+    if byte_offset is not None and byte_offset > 0:
+        c.allow()
+        return 0
+
+    threshold = c.threshold_for(path)
+
+    # Evaluate targeted slice reads first.
+    if harness == "antigravity":
+        if end_line is not None:
+            effective_start = start_line if (start_line is not None and start_line > 0) else 1
+            span = max(0, end_line - effective_start + 1)
+            if span <= max_slice:
+                c.allow()
+                return 0
+            lines = c.count_lines(path)
+            if lines <= threshold:
+                c.allow()
+                return 0
+            reason = c.build_redirect_reason(
+                harness=harness,
+                summary=f"Requested slice of {span} lines on {path.name} ({lines} lines total) exceeds max slice ({max_slice})",
+                cwd=cwd,
+                file_path=path,
+                source="read",
+            )
+            c.deny(harness, reason)
+            return 0
+        if start_line is not None and start_line > 1:
+            c.allow()
+            return 0
+    else:
+        if limit is not None:
+            if limit <= max_slice:
+                c.allow()
+                return 0
+            lines = c.count_lines(path)
+            if lines <= threshold:
+                c.allow()
+                return 0
+            reason = c.build_redirect_reason(
+                harness=harness,
+                summary=f"Requested limit of {limit} lines on {path.name} ({lines} lines total) exceeds max slice ({max_slice})",
+                cwd=cwd,
+                file_path=path,
+                source="read",
+            )
+            c.deny(harness, reason)
+            return 0
+        if start_line is not None and start_line > 1:
+            c.allow()
+            return 0
+
+    lines = c.count_lines(path)
+    if lines <= threshold:
+        c.allow()
+        return 0
+
+    reason = c.build_redirect_reason(
+        harness=harness,
+        summary=f"{path.name} has {lines} lines (threshold: {threshold})",
+        cwd=cwd,
+        file_path=path,
+        source="read",
+    )
+    c.deny(harness, reason)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception:  # noqa: BLE001 — fail open so a hook bug never blocks tool calls
+        c.allow()
+        sys.exit(0)

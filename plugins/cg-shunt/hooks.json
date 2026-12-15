@@ -1,0 +1,26 @@
+{
+  "cg-shunt": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/cg-check-file-size",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/cg-check-bash-read",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
