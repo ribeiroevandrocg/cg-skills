@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: Verify skills, plugins, and scripts
@@ -20,7 +23,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install ruff
-        run: pip install --no-cache-dir ruff
+        run: pip install --no-cache-dir ruff==0.16.5
 
       - name: Run repository verifier
         run: bash verify.sh
