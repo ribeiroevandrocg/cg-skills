@@ -14,6 +14,7 @@ import argparse
 import html
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -816,12 +817,18 @@ def export_pdf(html_path: Path, pdf_path: Path, browser_bin: str | None = None) 
 
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
     file_uri = html_path.resolve().as_uri()
+    extra_flags = (
+        ["--no-sandbox", "--disable-dev-shm-usage"]
+        if (sys.platform.startswith("linux") or os.environ.get("CI"))
+        else []
+    )
     try:
         with tempfile.TemporaryDirectory(prefix="cg_deck_chrome_") as user_data_dir:
             cmd = [
                 browser,
                 "--headless=new",
                 "--disable-gpu",
+                *extra_flags,
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--no-pdf-header-footer",
