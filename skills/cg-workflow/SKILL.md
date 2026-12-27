@@ -3,13 +3,14 @@ name: cg-workflow
 description: >-
   Orquestrador ponta a ponta do fluxo de engenharia da ChatGuru combinando `cg-jira`,
   `cg-git-commit`, `cg-github-pr` e controle de tempo no Toggl + Jira Worklog: inicia a tarefa
-  criando branch, movendo para Em Progresso e iniciando o timer no Toggl (`<CARD-ID>: <Título>`);
-  ao concluir a implementação, audita o card contra o código local, cria commits atômicos em inglês
-  e abre a PR em português mediante confirmação (mantendo o card em Em Progresso e o timer rodando
-  até o CI validar); e somente mediante solicitação explícita do usuário, para o timer do Toggl,
-  soma o tempo no Controle de Tempo do Jira (`jira_add_worklog`) e move para Code Review. Use
-  quando o usuário pedir para iniciar um card, abrir PR, enviar para Code Review ou rodar o
-  workflow de Git + Jira + Toggl + PR.
+  coletando primeiro os dados do card no Jira e iniciando o timer no Toggl (`<CARD-ID>: <Título>`)
+  antes de qualquer leitura de contexto ou operação local, para só então ler o contexto da tarefa,
+  criar branch e mover para Em Progresso; ao concluir a implementação, audita o card contra o código
+  local, cria commits atômicos em inglês e abre a PR em português mediante confirmação (mantendo o
+  card em Em Progresso e o timer rodando até o CI validar); e somente mediante solicitação explícita
+  do usuário, para o timer do Toggl, soma o tempo no Controle de Tempo do Jira (`jira_add_worklog`)
+  e move para Code Review. Use quando o usuário pedir para iniciar um card, abrir PR, enviar para
+  Code Review ou rodar o workflow de Git + Jira + Toggl + PR.
 ---
 
 # ChatGuru End-to-End Workflow (`cg-workflow`)
@@ -36,7 +37,7 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 2. **Uso do CodeGraph MCP (`codegraph_explore`):**
    - Sempre que precisar localizar funções, verificar impactos de alterações ou inspecionar símbolos durante o workflow (em repositórios com `.codegraph/`), utilize a ferramenta MCP `codegraph_explore` (ou `codegraph explore "<símbolo>"`) **antes** de `grep`/`find` ou `read_file` em arquivos grandes.
 3. **Alocação Inteligente de Modelos (`pro` vs `flash`):**
-   - **Etapa 0 e 0.5 (Início da Tarefa, Grilling & Timer Toggl):** Interação e decisões de arquitetura no modelo principal (`pro`); chamadas mecânicas de MCP Toggl/Git em `flash`.
+   - **Etapa 0 e 0.5 (Início da Tarefa, Timer Toggl & Grilling):** Coleta imediata do Jira e disparo do timer no Toggl antes de qualquer leitura de contexto (chamadas mecânicas de MCP/Git em `flash`); leitura de contexto, alinhamento e decisões de arquitetura no modelo principal (`pro`).
    - **Etapa 1 (Auditoria BDD vs. Código):** Executar no agente principal ou subagente `cg-reviewer` (`Model: 'pro'`) — exige raciocínio crítico sobre regras de negócio.
    - **Etapa 2 (Commits Atômicos):** Tarefa mecânica. Ao delegar para subagente (`invoke_subagent`), especificar `Model: "flash"`, limitando a análise a `git status` e `git diff`.
    - **Etapa 3 (Preview e Publicação da PR):** Montar o preview apenas com base nos commits gerados e resumo do card (sem reler o código). Após o "Sim" do usuário, executar o push e `gh pr create` (se via subagente, `Model: "flash"`). **Parar o fluxo aqui por padrão** — não parar o timer nem mover o card para Code Review automaticamente.
@@ -48,12 +49,11 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
 
 ### Etapa 0: Iniciar Tarefa ou Retomar Ajustes de Code Review (`cg-jira` + Toggl MCP + Obsidian Memory)
 > Execute esta etapa quando o usuário pedir para **iniciar** um card (ex: *"iniciar SN-27"*, *"começar a trabalhar no SN-27"*) ou **retomar correções** após revisão de código. Caso o usuário já tenha concluído o desenvolvimento e peça apenas para **finalizar/entregar** o card, pule diretamente para a **Etapa 1**.
+>
+> **⚠️ Ordem Obrigatória (Antes de Qualquer Coisa):** Ao executar esta etapa, colete **primeiro** os dados do card no Jira (passo 1) e **inicie imediatamente** o timer no Toggl (passo 2). **NÃO** leia arquivos do código, **NÃO** consulte notas do Obsidian, **NÃO** execute `codegraph_explore` e **NÃO** rode comandos de git/branch antes de concluir a coleta no Jira e confirmar o timer ativo no Toggl. Somente após isso, prossiga para a leitura do contexto da tarefa.
 
-1. Consulte o card via `jira_get_ticket` para extrair `<Título do Card>`, requisitos e eventual **Épico Pai (`parent`)**.
-2. **Consultar Memória no Obsidian (Opt-in):** Verifique se `${OBSIDIAN_VAULT:-$HOME/Documents/notes}/chatguru/cards/<CARD-ID>.md` existe. Se existir, recupere o histórico técnico da última sessão (`🛠️ O que foi feito` e `📌 Pendências / Próximos Passos`) para orientar o plano de ação sem perder o contexto anterior.
-3. Crie ou faça checkout da branch `<CARD-ID>` a partir da base correta (`origin/<EPIC_KEY>` ou `origin/development`).
-4. Mova o status do card no Jira para **Em Progresso** (`In Progress`) via `jira_transition`.
-5. **Inicie o cronômetro no Toggl** usando a ferramenta `time-entries` (`action: "start"`) do servidor MCP `toggl`:
+1. **Coletar dados do card no Jira (1º passo obrigatório):** Consulte o card via `jira_get_ticket` para extrair `<Título do Card>`, requisitos e eventual **Épico Pai (`parent`)**.
+2. **Iniciar o cronômetro no Toggl imediatamente (2º passo obrigatório):** Antes de ler qualquer contexto da tarefa ou operar no repositório, inicie o timer usando a ferramenta `time-entries` (`action: "start"`) do servidor MCP `toggl`:
    - Associe ao projeto **ChatGuru** (`project_id: 4801125`, consultável via `projects` -> `action: "list"`).
    - **ATENÇÃO AO SCHEMA:** Os campos devem ser informados obrigatoriamente dentro do objeto `data` (campos na raiz são ignorados pelo MCP, gerando `(Sem descrição)` e sem projeto):
      ```json
@@ -67,7 +67,12 @@ Para manter latência mínima e evitar explosão no consumo de tokens de entrada
      }
      ```
    - Realize o handshake de confirmação (`confirm_token`) exigido pelo Toggl MCP até validar o timer em execução com descrição e projeto.
-6. Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa.
+3. **Ler o contexto da tarefa (somente após o timer confirmado no Toggl):**
+   - **Memória no Obsidian (Opt-in):** Verifique se `${OBSIDIAN_VAULT:-$HOME/Documents/notes}/chatguru/cards/<CARD-ID>.md` existe. Se existir, recupere o histórico técnico da última sessão (`🛠️ O que foi feito` e `📌 Pendências / Próximos Passos`) para orientar o plano de ação sem perder o contexto anterior.
+   - **Exploração do código:** Caso exista `.codegraph/` no repositório, execute `codegraph_explore` para mapear e apontar ao desenvolvedor os arquivos e símbolos iniciais da tarefa (ou faça a leitura direcionada dos arquivos ligados aos requisitos do card).
+4. **Preparar branch e atualizar status no Jira:**
+   - Crie ou faça checkout da branch `<CARD-ID>` a partir da base correta (`origin/<EPIC_KEY>` ou `origin/development`).
+   - Mova o status do card no Jira para **Em Progresso** (`In Progress`) via `jira_transition`.
 
 ---
 
