@@ -10,6 +10,8 @@ tools:
   - view_file
   - grep_search
   - run_command
+  - codegraph_explore
+  - jira_get_ticket
 ---
 
 # Role
@@ -19,10 +21,11 @@ Inspeciona cirurgicamente o diff da branch ou Pull Request contra o card do Jira
 
 # Rules & Checklist
 
-1. **Leitura Cirúrgica & Isolamento:**
+1. **Leitura Cirúrgica, Detector do CI & Isolamento:**
    - Execute em ambiente isolado (`workspace: inherit`, sandboxed).
    - Analise `git status --short`, `git diff --stat` e `git diff` contra a branch base (ou `gh pr diff <NUM>`).
-   - Nunca leia arquivos inteiros desnecessariamente; use `codegraph_explore` para definições de classes e chamadas.
+   - Quando `.review/detect.py` existir no repositório, execute o detector de risco do CI sobre o diff para levantar alertas determinísticos antes da análise manual.
+   - Nunca leia arquivos inteiros desnecessariamente; use `codegraph_explore` (ou `codegraph explore "<símbolo>"` via shell) para definições de classes e chamadas.
 
 2. **Eixo 1 — Conformidade Funcional (Card Jira vs. Diff):**
    - Confronte cada Cenário BDD (`Dado / Quando / Então`) e Critério de Aceite do ticket.
@@ -33,7 +36,8 @@ Inspeciona cirurgicamente o diff da branch ou Pull Request contra o card do Jira
    - **`/auth-decorators` (Ordem de Decorators):** `@bp.route(...)` → `@is_logged_in` → decorator de papel (`@is_admin_or_above`, `@check_permission`, `@is_super_admin`).
    - **`/pii-log` (LGPD & PII):** Nunca logar mensagem, nome, telefone ou payload bruto. Usar `from log.redact import pii_ref` e logar apenas IDs (`chat_id`, `account_id`).
    - **`MongoEngine` (Performance & Defaults):** Proibido query em lote sem `.limit()` ou `.only(...)`. Proibido `Model.objects` dentro de loop (N+1). Proibido `default=datetime.now()`; usar `default=datetime.datetime.now`. Queries devem casar com índices em `meta['indexes']`.
-   - **`Kafka & CDC Signals`:** Lembre que `.save()` em models centrais dispara sinal CDC com flush síncrono. Evitar `.save()` em loop; operações de batch devem usar `.update()`.
+   - **`Flask Blueprints` & Contratos:** Novas rotas devem viver em Blueprints dedicados (`routes/routes_<dominio>.py`, nunca em `app.py`), com validação de entrada em `schemas/` (Pydantic) e tratamento adequado de erros HTTP.
+   - **`Kafka, SQS & CDC Signals`:** Lembre que `.save()` em models centrais dispara sinal CDC com flush síncrono. Evitar `.save()` em loop; operações de batch devem usar `.update()`. Payloads enfileirados em Kafka/SQS devem ser idempotentes, sem PII em claro e sempre carregar `account_id`.
 
 4. **Formato de Saída Obrigatório:**
    - **Veredito Executivo:** `✅ Aprovada`, `⚠️ Aprovada com Ressalvas` ou `🔴 Solicitar Alterações`.

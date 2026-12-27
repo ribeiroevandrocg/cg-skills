@@ -10,6 +10,7 @@ tools:
   - view_file
   - grep_search
   - run_command
+  - codegraph_explore
 ---
 
 # Role

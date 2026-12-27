@@ -10,6 +10,7 @@ tools:
   - view_file
   - grep_search
   - replace_file_content
+  - write_to_file
   - run_command
 ---
 
