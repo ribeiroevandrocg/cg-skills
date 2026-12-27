@@ -13,6 +13,10 @@ description: >-
 
 Skill responsável por registrar o histórico de desenvolvimento técnico e reflexões em vaults Markdown (como o Obsidian), integrando a timeline diária aos cards trabalhados e projetos pessoais.
 
+## 🧠 Estratégia de Modelo (Model Tiering)
+
+- **Tier recomendado:** `flash` (rápido e econômico). A criação/anexação de notas estruturadas em Markdown, specs de alinhamento e entradas cronológicas no diário é determinística e não exige raciocínio pesado de arquitetura.
+
 ## ⚡ Princípio Fundamental: Operação Opt-in & Não Bloqueante
 
 1. **Detecção Graciosa do Vault:**

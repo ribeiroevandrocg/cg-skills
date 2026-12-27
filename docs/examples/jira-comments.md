@@ -6,7 +6,7 @@ Exemplos reais das mensagens registradas no Jira após a conclusão de etapas op
 
 ## 1. Comentário Pós-Abertura de PR (Mover para `Code Review`)
 
-Publicado automaticamente via `jira_add_comment` logo após o `gh pr create`:
+Publicado via `jira_add_comment` somente mediante solicitação explícita do desenvolvedor (após o CI ficar verde) ao mover o card para `Code Review`:
 
 > **Pull Request Aberta no GitHub:**  
 > 🔗 [#1728 - feat(SN-96): Implementar filtro por número, colunas de saúde e paginação](https://github.com/org-chatguru/cg-platform/pull/1728)  

@@ -64,7 +64,7 @@ Arquivo: `~/.claude/claude_desktop_config.json` (ou `~/.claude.json` / `claude m
       "command": "npx",
       "args": ["-y", "@rui.branco/jira-mcp"],
       "env": {
-        "JIRA_HOST": "https://chatguru.atlassian.net",
+        "JIRA_HOST": "https://cguru.atlassian.net",
         "JIRA_EMAIL": "seu-email@chatguru.com.br",
         "JIRA_API_TOKEN": "<SEU_TOKEN_JIRA>"
       }
@@ -79,6 +79,13 @@ Arquivo: `~/.claude/claude_desktop_config.json` (ou `~/.claude.json` / `claude m
     "codegraph": {
       "command": "codegraph",
       "args": ["serve", "--mcp"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "env": {
+        "CONTEXT7_API_KEY": "<SEU_TOKEN_CONTEXT7>"
+      }
     },
     "playwright": {
       "command": "npx",
@@ -109,6 +116,13 @@ Arquivo: `.cursor/mcp.json` (no projeto) ou nas Configurações Globais (`Cursor
       "command": "codegraph",
       "args": ["serve", "--mcp"]
     },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "env": {
+        "CONTEXT7_API_KEY": "<SEU_TOKEN_CONTEXT7>"
+      }
+    },
     "playwright": {
       "command": "npx",
       "args": ["@playwright/mcp@latest"]
@@ -125,4 +139,5 @@ Em clientes compatíveis com MCP via stdio, utilize a mesma estrutura de `comman
 - Comando: `npx -y @rui.branco/jira-mcp`
 - Comando: `npx -y @togglhq/mcp`
 - Comando: `codegraph serve --mcp`
+- Comando: `npx -y @upstash/context7-mcp`
 - Comando: `npx @playwright/mcp@latest`
