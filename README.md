@@ -48,7 +48,7 @@ Definições declarativas nativas para execução de tarefas pesadas em contexto
 
 | Plugin | Harnesses | Responsabilidade Principal |
 | :--- | :--- | :--- |
-| **`cg-shunt`** | Antigravity + Claude Code | Hooks `PreToolUse` sem dependências externas que bloqueiam leituras cegas de arquivos grandes (> 350 linhas de código / > 800 linhas de docs) via `read_file`/`Read` ou `cat`/`head`/`tail`, redirecionando para `codegraph_explore`, `cg-investigator` (`flash`) ou leitura fatiada. Inclui suíte de 41 evals determinísticos (`bash plugins/cg-shunt/evals/run.sh`). |
+| **`cg-shunt`** | Antigravity + Claude Code | Hooks `PreToolUse` sem dependências externas que bloqueiam leituras cegas de arquivos grandes (> 350 linhas de código / > 800 linhas de docs) via `read_file`/`Read` ou `cat`/`head`/`tail`, redirecionando para `codegraph_explore`, `cg-investigator` (`flash`) ou leitura fatiada. Inclui suíte de 48 evals determinísticos (`bash plugins/cg-shunt/evals/run.sh`). |
 
 ---
 
@@ -114,16 +114,20 @@ O repositório inclui um instalador inteligente que detecta quais ferramentas de
 ```bash
 # Executar a partir da raiz do repositório cg-skills:
 ./install.sh
+
+# Inspecionar vínculos/cópias instaladas ou remover tudo:
+./install.sh --status
+./install.sh --uninstall
 ```
 
-O script detecta e vincula automaticamente em:
-- **Universal / Agentes:** `~/.agents/skills/`
-- **Antigravity CLI (Gemini):** `~/.gemini/antigravity-cli/skills/`
-- **Claude Code (Anthropic):** `~/.claude/skills/`
-- **Codex (OpenAI):** `~/.codex/skills/`
-- **Cursor:** `~/.cursor/skills/`
+O script detecta e vincula automaticamente (`skills/`, `agents/` e `plugins/` via symlink) em:
+- **Universal / Agentes:** `~/.agents/{skills,agents}/`
+- **Antigravity Config / CLI (Gemini):** `~/.gemini/config/{skills,agents,plugins}/` e `~/.gemini/antigravity-cli/{skills,agents}/`
+- **Claude Code (Anthropic):** `~/.claude/{skills,agents}/`
+- **Codex (OpenAI):** `~/.codex/{skills,agents}/`
+- **Cursor:** `~/.cursor/{skills,agents}/`
 
-Qualquer atualização nos arquivos de `skills/` terá efeito imediato em todas as ferramentas.
+Qualquer atualização nos arquivos de `skills/`, `agents/` ou `plugins/` tem efeito imediato nos destinos vinculados por symlink. Para o diretório embutido `~/.gemini/antigravity/builtin` (quando presente), o instalador realiza cópia física de `skills/` e `agents/` — reexecute `./install.sh` após atualizar arquivos para sincronizá-lo.
 
 ### 2. Configurando os Servidores MCP no seu Harness
 
@@ -326,10 +330,10 @@ Consolida entregas do **Jira MCP**, PRs e Code Reviews do **GitHub CLI (`gh`)**,
 - [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`).
 - [x] Exemplos práticos estruturados em `docs/examples/` (PRs, Code Review e Jira).
 
-### Fase 4: Automação e Qualidade Avançada (Planejada)
-- [ ] Pipeline de CI automatizada via GitHub Actions para validar a integridade de todas as skills (`SKILL.md`) a cada PR.
+### Fase 4: Automação e Qualidade Avançada (Em Progresso)
+- [x] Pipeline de CI automatizada via GitHub Actions (`.github/workflows/ci.yml`) para validar a integridade de todas as skills (`SKILL.md`), plugins e scripts a cada PR.
+- [x] Validador local de consistência (`verify.sh`).
 - [ ] `cg-test-gen`: Geração guiada de testes unitários e de integração no padrão `cg_platform` a partir dos cenários BDD do card.
-- [ ] Validador local de consistência (`verify.sh`).
 
 ---
 

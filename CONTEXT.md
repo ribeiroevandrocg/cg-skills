@@ -17,7 +17,7 @@ Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O p
 1. **`cg-jira`**: Especializada no Jira e controle de tempo (leitura de tickets, critérios BDD, fronteiras Out-of-Scope, timer no Toggl Track, worklog incremental no Jira, comentários pós-PR e transições de status).
 2. **`cg-git-commit`**: Especializada na criação de commits atômicos em inglês com escopo de arquivo, checklist estático pré-commit e sem menção de IA.
 3. **`cg-github-pr`**: Especializada na abertura de PRs com GitHub CLI (`gh`), preview de segurança obrigatório e títulos em português com ID do card.
-4. **`cg-workflow`**: Meta-skill orquestradora ponta a ponta (inicia tarefa com branch + status + timer Toggl; suporte a refinamento técnico/grilling e fatiamento vertical; finaliza com auditoria BDD + commits + PR + encerramento de timer/registro no Worklog do Jira + Code Review).
+4. **`cg-workflow`**: Meta-skill orquestradora ponta a ponta (inicia tarefa com branch + status + timer Toggl; suporte a refinamento técnico/grilling e fatiamento vertical; abre PR mantendo o card em `Em Progresso` e o timer ativo durante o CI; somente sob pedido explícito após CI verde encerra o timer, soma no Worklog do Jira, comenta a PR e move para `Code Review`).
 5. **`cg-code-review`**: Especializada na revisão técnica e funcional nos padrões do `cg_platform` (confronto BDD vs PR, Flask Blueprints, `/tenant-scope`, MongoEngine `.only()`, índices, sinais CDC no Kafka, detector `.review/detect.py`, executável via subagente `cg-reviewer` com isolamento de contexto).
 6. **`cg-api-docs`**: Especializada na extração, auditoria e padronização de contratos HTTP (Flask Blueprints em `routes/routes_*.py` e Actions da API Pública `POST /api/v1`).
 7. **`cg-note`**: Especializada no registro de cards, especificações de arquitetura (`specs/`) e diário técnico no segundo cérebro Markdown/Obsidian (operação opt-in e não bloqueante para outros usuários).
@@ -27,7 +27,7 @@ Inicialmente, criamos uma skill única (`cg-git-jira`) para validar o fluxo. O p
 cg-skills/
 ├── README.md                 # Visão geral, catálogo e roadmap
 ├── CONTEXT.md                # Este documento de contexto para agentes de IA
-├── install.sh                # Instalador e gerenciador multi-harness (skills + agents)
+├── install.sh                # Instalador e gerenciador multi-harness (skills + agents + plugins)
 ├── docs/
 │   ├── mcp-setup.md          # Guia de configuração dos MCPs para múltiplos clientes
 │   └── examples/             # Gabarito de referências visuais (PRs, Code Review, Jira)
@@ -83,7 +83,7 @@ Toda skill ou funcionalidade deve respeitar estes princípios consolidados:
 4. **Jira & Toggl:**
    - Usar `jira_get_ticket` para auditar os critérios de aceite e cenários BDD antes dos commits.
    - Gerenciar tempo automaticamente com Toggl MCP (`<CARD-ID>: <Título>`) e registrar no Controle de Tempo do Jira (`jira_add_worklog`).
-   - Usar `jira_add_comment` e `jira_transition` após a abertura da PR.
+   - Ao abrir a PR, manter o card em `Em Progresso` e o timer rodando até o CI validar; usar `jira_add_comment`, `jira_add_worklog` e `jira_transition` para `Code Review` **somente mediante solicitação explícita** do usuário.
 
 ---
 
@@ -145,7 +145,7 @@ As skills em desenvolvimento aqui são agnósticas e linkadas diretamente nos am
 - [x] `cg-api-docs`: Validação e padronização de contratos de rotas (`routes_*` e API Pública `/api/v1`)
 - [x] Exemplos práticos estruturados em `docs/examples/` (PRs, Code Review e Jira)
 
-### Fase 4: Automação e Qualidade Avançada (Planejada)
-- [ ] Pipeline de CI via GitHub Actions para validação sintática das skills e symlinks
+### Fase 4: Automação e Qualidade Avançada (Em Progresso)
+- [x] Pipeline de CI via GitHub Actions (`.github/workflows/ci.yml`) para validação sintática das skills, plugins e testes
+- [x] Script de verificação local de integridade (`verify.sh`)
 - [ ] `cg-test-gen`: Scaffold de testes automatizados a partir dos cenários BDD do Jira
-- [ ] Script de verificação local de integridade (`verify.sh`)
