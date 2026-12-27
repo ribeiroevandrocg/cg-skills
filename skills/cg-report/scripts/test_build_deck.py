@@ -3,16 +3,17 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SCRIPT_DIR))
-
-import build_deck  # noqa: E402
+_SPEC = importlib.util.spec_from_file_location("build_deck", SCRIPT_DIR / "build_deck.py")
+assert _SPEC is not None and _SPEC.loader is not None
+build_deck = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(build_deck)
 
 
 def sample_payload(*, include_hours: bool = False, extra_initiatives: int = 0) -> dict:
@@ -175,6 +176,19 @@ class TestBuildDeck(unittest.TestCase):
         self.assertNotIn("highlights", kinds)
         self.assertNotIn("challenges", kinds)
         self.assertNotIn("next_steps", kinds)
+
+    def test_assets_embedded_without_fstring_brace_artifacts(self) -> None:
+        data = build_deck.normalize_payload(sample_payload())
+        html_out = build_deck.render_html(data)
+        self.assertIn(":root {", html_out)
+        self.assertIn("function fitStage() {", html_out)
+        self.assertNotIn("{{", html_out)
+        self.assertNotIn("}}", html_out)
+
+    def test_unknown_slide_kind_raises(self) -> None:
+        data = build_deck.normalize_payload(sample_payload())
+        with self.assertRaises(ValueError):
+            build_deck.render_slide_html("unknown_kind", {}, data, 1, 1)
 
     def test_cli_end_to_end_html_and_pdf(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
