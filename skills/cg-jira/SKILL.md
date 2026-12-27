@@ -38,6 +38,7 @@ Skill dedicada à interação padronizada com o Jira e o Toggl no fluxo de engen
      - **Critérios de Aceite**
      - **Fronteiras e Fora de Escopo (`Out of Scope`):** Identifique o que explicitamente não deve ser alterado ou refatorado nesta demanda para evitar *scope creep*.
 3. **Consulta de Memória no Segundo Cérebro (Obsidian — Opt-in):**
+   - **Atenção ao iniciar/retomar um card (Seção 4.1):** Execute esta leitura **somente após** coletar os dados no Jira e confirmar o cronômetro iniciado no Toggl.
    - Verifique de forma não bloqueante se existe a nota do card no vault do Obsidian:
      `${OBSIDIAN_VAULT:-$HOME/Documents/notes}/chatguru/cards/<CARD-ID>.md`
    - Se o arquivo existir, leia-o cirurgicamente para recuperar o contexto prévio:
@@ -84,19 +85,11 @@ Sempre consulte as transições disponíveis primeiro via `jira_get_transitions`
 
 ### 4.1. Iniciar Tarefa ou Retomar Correções (`Em Progresso` / `In Progress`)
 Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-27"* ou *"começar a atuar no SN-27"*) ou retomar ajustes após Code Review:
-1. Chame `jira_get_ticket` para ler o resumo (`<Título do Card>`), requisitos e identificar se há um épico pai (`parent`).
-2. Verifique se a working tree tem alterações rastreadas pendentes (`git status --porcelain --untracked-files=no`). Se houver, avise antes de trocar de branch.
-3. Determine a branch base correta:
-   - Se houver épico pai com branch de integração remota (`git ls-remote --exit-code --heads origin <EPIC_KEY>`), use `BASE="<EPIC_KEY>"`.
-   - Caso contrário, use `BASE="development"` (ou `main` apenas se o usuário indicar hotfix explícito).
-4. Sincronize a base e crie/faça checkout da branch padronizada (`<CARD-ID>` ou `<CARD-ID>-<sufixo>`):
-   ```bash
-   git fetch origin "$BASE" --quiet
-   # Se a branch já existir localmente ou no origin, faça switch; caso contrário, crie a partir de origin/$BASE sem rastrear a base:
-   git switch "<CARD-ID>" 2>/dev/null || git switch -c "<CARD-ID>" --no-track "origin/$BASE"
-   ```
-5. Consulte `jira_get_transitions` e, caso o card ainda não esteja em **Em Progresso** (`In Progress`), mova-o via `jira_transition`.
-6. **Iniciar Cronômetro no Toggl (`time-entries` -> `start`):**
+
+> **⚠️ Ordem Obrigatória (Antes de Qualquer Coisa):** Primeiro colete os dados do card no Jira (passo 1) e inicie imediatamente o cronômetro no Toggl (passo 2). **NÃO** leia notas do Obsidian, **NÃO** explore o código (`codegraph_explore`, `read_file`, `grep`) e **NÃO** execute operações locais de branch antes de confirmar o timer ativo no Toggl.
+
+1. **Coletar dados do Jira:** Chame `jira_get_ticket` para ler o resumo (`<Título do Card>`), requisitos e identificar se há um épico pai (`parent`).
+2. **Iniciar Cronômetro no Toggl (`time-entries` -> `start`) — imediatamente após coletar o Jira:**
    - Obtenha o `project_id` do projeto **ChatGuru** (consulte via `projects` com `action: "list"` caso necessário; o ID no workspace ChatGuru é `4801125`).
    - Inicie o registro de tempo usando a ferramenta `time-entries` do servidor MCP `toggl`.
    - **IMPORTANTE (Estrutura do MCP Toggl):** Os parâmetros de início **DEVEM** ser passados obrigatoriamente dentro do campo `data`. Passá-los fora de `data` faz com que o servidor MCP ignore os campos silenciosamente, iniciando o timer como `(Sem descrição)` e sem projeto.
@@ -111,7 +104,20 @@ Quando o desenvolvedor pedir para iniciar um card (ex: *"iniciar SN-27"* ou *"co
      }
      ```
    - Complete o handshake de mutação enviando o `confirm_token` retornado até certificar-se de que o timer está ativo com a descrição e o projeto configurados.
-7. Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
+3. **Ler o contexto da tarefa (somente após o timer confirmado no Toggl):**
+   - Consulte a memória do card no Obsidian (Seção 1, item 3, opt-in) para recuperar histórico e pendências da sessão anterior.
+   - Se existir `.codegraph/` no repositório, execute `codegraph_explore` com os termos/rotas/models citados no card para indicar ao desenvolvedor os arquivos exatos de ponto de partida.
+4. Verifique se a working tree tem alterações rastreadas pendentes (`git status --porcelain --untracked-files=no`). Se houver, avise antes de trocar de branch.
+5. Determine a branch base correta:
+   - Se houver épico pai com branch de integração remota (`git ls-remote --exit-code --heads origin <EPIC_KEY>`), use `BASE="<EPIC_KEY>"`.
+   - Caso contrário, use `BASE="development"` (ou `main` apenas se o usuário indicar hotfix explícito).
+6. Sincronize a base e crie/faça checkout da branch padronizada (`<CARD-ID>` ou `<CARD-ID>-<sufixo>`):
+   ```bash
+   git fetch origin "$BASE" --quiet
+   # Se a branch já existir localmente ou no origin, faça switch; caso contrário, crie a partir de origin/$BASE sem rastrear a base:
+   git switch "<CARD-ID>" 2>/dev/null || git switch -c "<CARD-ID>" --no-track "origin/$BASE"
+   ```
+7. Consulte `jira_get_transitions` e, caso o card ainda não esteja em **Em Progresso** (`In Progress`), mova-o via `jira_transition`.
 
 ### 4.2. Enviar para Revisão (`Code Review`) e Sincronizar Tempo *(⚠️ Somente sob Solicitação Explícita)*
 > **Importante:** Abrir ou atualizar uma PR **NÃO** deve disparar esta etapa automaticamente. Enquanto o CI não concluir 100%, o card deve permanecer em **Em Progresso** e o timer no Toggl deve continuar rodando para contabilizar eventuais ajustes. Execute apenas quando o desenvolvedor pedir explicitamente (ex: *"CI verde, mova para Code Review e pare o timer"*).
