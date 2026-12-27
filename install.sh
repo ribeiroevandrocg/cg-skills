@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
-# ChatGuru Skills & Agents Installer & Manager
-# Configura e gerencia skills e subagentes especialistas para múltiplos harnesses de IA:
+# ChatGuru Skills, Agents & Plugins Installer & Manager
+# Configura e gerencia skills, subagentes especialistas e plugins para múltiplos harnesses de IA:
 # - Universal / Agentes (~/.agents)
 # - Antigravity CLI (~/.gemini/antigravity-cli)
 # - Antigravity Config (~/.gemini/config)
@@ -47,12 +47,88 @@ usage() {
   exit 0
 }
 
-if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
+print_status_group() {
+  local dir="$1"
+  local label="$2"
+  local kind="$3"         # dir | file
+  local empty_msg="$4"
+  local optional="${5:-0}"
+
+  if [ ! -d "$dir" ]; then
+    [ "$optional" -eq 0 ] && echo "   [$label]: diretório inexistente"
+    return
+  fi
+
+  echo "   [$label]:"
+  local found=0
+  for item in "$dir"/cg-*; do
+    if [ -L "$item" ]; then
+      echo "     ✓ $(basename "$item") -> $(readlink "$item")"
+      found=1
+    elif [ "$kind" = "dir" ] && [ -d "$item" ]; then
+      echo "     ✓ $(basename "$item") (diretório)"
+      found=1
+    elif [ "$kind" = "file" ] && [ -f "$item" ]; then
+      echo "     ✓ $(basename "$item") (arquivo)"
+      found=1
+    fi
+  done
+  [ "$found" -eq 0 ] && echo "     ($empty_msg)"
+}
+
+prune_broken_links() {
+  local target_dir="$1"
+  for link in "$target_dir"/cg-*; do
+    if [ -L "$link" ] && [ ! -e "$link" ]; then
+      echo "-> Removendo link órfão: $(basename "$link") em $target_dir"
+      rm -f "$link"
+    fi
+  done
+}
+
+sync_symlinks() {
+  local src_dir="$1"
+  local target_dir="$2"
+  local kind="$3" # dir | file
+
+  [ -d "$src_dir" ] || return 0
+  mkdir -p "$target_dir"
+  prune_broken_links "$target_dir"
+
+  for item in "$src_dir"/*; do
+    if { [ "$kind" = "dir" ] && [ -d "$item" ]; } || { [ "$kind" = "file" ] && [ -f "$item" ]; }; then
+      ln -sfn "$item" "$target_dir/$(basename "$item")"
+    fi
+  done
+}
+
+copy_entries() {
+  local src_dir="$1"
+  local target_dir="$2"
+  local kind="$3" # dir | file
+
+  [ -d "$src_dir" ] || return 0
+  mkdir -p "$target_dir"
+
+  for item in "$src_dir"/*; do
+    if [ "$kind" = "dir" ] && [ -d "$item" ]; then
+      local target_path="$target_dir/$(basename "$item")"
+      rm -rf "$target_path"
+      cp -R "$item" "$target_path"
+    elif [ "$kind" = "file" ] && [ -f "$item" ]; then
+      local target_path="$target_dir/$(basename "$item")"
+      rm -rf "$target_path"
+      cp "$item" "$target_path"
+    fi
+  done
+}
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
   usage
 fi
 
 # Modo Desinstalação
-if [ "$1" = "--uninstall" ]; then
+if [ "${1:-}" = "--uninstall" ]; then
   echo "Desinstalando ChatGuru Skills, Agents & Plugins (cg-*)..."
   removed_count=0
   for base in "${HARNESS_DIRS[@]}" "${COPY_BASE_DIRS[@]}"; do
@@ -74,63 +150,15 @@ if [ "$1" = "--uninstall" ]; then
 fi
 
 # Modo Status
-if [ "$1" = "--status" ]; then
+if [ "${1:-}" = "--status" ]; then
   echo "Status das ChatGuru Skills & Subagents:"
   echo ""
   for base in "${HARNESS_DIRS[@]}"; do
     if [ -d "$base" ]; then
       echo "📁 $base:"
-      # Skills
-      if [ -d "$base/skills" ]; then
-        echo "   [Skills]:"
-        found=0
-        for item in "$base/skills"/cg-*; do
-          if [ -L "$item" ]; then
-            echo "     ✓ $(basename "$item") -> $(readlink "$item")"
-            found=1
-          elif [ -d "$item" ]; then
-            echo "     ✓ $(basename "$item") (diretório)"
-            found=1
-          fi
-        done
-        [ "$found" -eq 0 ] && echo "     (nenhuma skill ativa)"
-      else
-        echo "   [Skills]: diretório inexistente"
-      fi
-
-      # Agents
-      if [ -d "$base/agents" ]; then
-        echo "   [Subagents]:"
-        found=0
-        for item in "$base/agents"/cg-*; do
-          if [ -L "$item" ]; then
-            echo "     ✓ $(basename "$item") -> $(readlink "$item")"
-            found=1
-          elif [ -f "$item" ]; then
-            echo "     ✓ $(basename "$item") (arquivo)"
-            found=1
-          fi
-        done
-        [ "$found" -eq 0 ] && echo "     (nenhum agente ativo)"
-      else
-        echo "   [Subagents]: diretório inexistente"
-      fi
-
-      # Plugins (quando o harness suporta plugins nativos)
-      if [ -d "$base/plugins" ]; then
-        echo "   [Plugins]:"
-        found=0
-        for item in "$base/plugins"/cg-*; do
-          if [ -L "$item" ]; then
-            echo "     ✓ $(basename "$item") -> $(readlink "$item")"
-            found=1
-          elif [ -d "$item" ]; then
-            echo "     ✓ $(basename "$item") (diretório)"
-            found=1
-          fi
-        done
-        [ "$found" -eq 0 ] && echo "     (nenhum plugin cg-* ativo)"
-      fi
+      print_status_group "$base/skills" "Skills" "dir" "nenhuma skill ativa"
+      print_status_group "$base/agents" "Subagents" "file" "nenhum agente ativo"
+      print_status_group "$base/plugins" "Plugins" "dir" "nenhum plugin cg-* ativo" 1
     else
       echo "⚪ $base (diretório não existe)"
     fi
@@ -171,41 +199,8 @@ installed_harnesses=0
 # 1. Instalação via links simbólicos
 for base in "${HARNESS_DIRS[@]}"; do
   if [ -d "$base" ] || [ "$base" = "$HOME/.agents" ]; then
-    mkdir -p "$base/skills" "$base/agents"
-
-    # --- Sincronizar Skills ---
-    # Remove symlinks quebrados ou órfãos
-    for link in "$base/skills"/cg-*; do
-      if [ -L "$link" ] && [ ! -e "$link" ]; then
-        echo "-> Removendo link órfão: $(basename "$link") em $base/skills"
-        rm -f "$link"
-      fi
-    done
-
-    for skill in "$SKILLS_SRC"/*; do
-      if [ -d "$skill" ]; then
-        skill_name=$(basename "$skill")
-        ln -sfn "$skill" "$base/skills/$skill_name"
-      fi
-    done
-
-    # --- Sincronizar Subagents ---
-    for link in "$base/agents"/cg-*; do
-      if [ -L "$link" ] && [ ! -e "$link" ]; then
-        echo "-> Removendo link órfão: $(basename "$link") em $base/agents"
-        rm -f "$link"
-      fi
-    done
-
-    if [ -d "$AGENTS_SRC" ]; then
-      for agent in "$AGENTS_SRC"/*; do
-        if [ -f "$agent" ]; then
-          agent_name=$(basename "$agent")
-          ln -sfn "$agent" "$base/agents/$agent_name"
-        fi
-      done
-    fi
-
+    sync_symlinks "$SKILLS_SRC" "$base/skills" "dir"
+    sync_symlinks "$AGENTS_SRC" "$base/agents" "file"
     echo "-> Vinculados skills e agents (symlinks) em: $base"
     installed_harnesses=$((installed_harnesses + 1))
   fi
@@ -215,22 +210,7 @@ done
 if [ -d "$PLUGINS_SRC" ]; then
   for base in "${PLUGIN_HARNESS_DIRS[@]}"; do
     if [ -d "$base" ]; then
-      mkdir -p "$base/plugins"
-
-      for link in "$base/plugins"/cg-*; do
-        if [ -L "$link" ] && [ ! -e "$link" ]; then
-          echo "-> Removendo link órfão: $(basename "$link") em $base/plugins"
-          rm -f "$link"
-        fi
-      done
-
-      for plugin in "$PLUGINS_SRC"/*; do
-        if [ -d "$plugin" ]; then
-          plugin_name=$(basename "$plugin")
-          ln -sfn "$plugin" "$base/plugins/$plugin_name"
-        fi
-      done
-
+      sync_symlinks "$PLUGINS_SRC" "$base/plugins" "dir"
       echo "-> Vinculados plugins nativos (symlinks) em: $base/plugins"
     fi
   done
@@ -239,28 +219,9 @@ fi
 # 3. Instalação via cópia física (harnesses como builtin do Antigravity)
 for base in "${COPY_BASE_DIRS[@]}"; do
   if [ -d "$base" ]; then
-    mkdir -p "$base/skills" "$base/agents"
-
     echo "-> Copiando skills e agents (cópia física) em: $base"
-    for skill in "$SKILLS_SRC"/*; do
-      if [ -d "$skill" ]; then
-        skill_name=$(basename "$skill")
-        target_path="$base/skills/$skill_name"
-        rm -rf "$target_path"
-        cp -R "$skill" "$target_path"
-      fi
-    done
-
-    if [ -d "$AGENTS_SRC" ]; then
-      for agent in "$AGENTS_SRC"/*; do
-        if [ -f "$agent" ]; then
-          agent_name=$(basename "$agent")
-          target_path="$base/agents/$agent_name"
-          rm -rf "$target_path"
-          cp "$agent" "$target_path"
-        fi
-      done
-    fi
+    copy_entries "$SKILLS_SRC" "$base/skills" "dir"
+    copy_entries "$AGENTS_SRC" "$base/agents" "file"
     installed_harnesses=$((installed_harnesses + 1))
   fi
 done
