@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common as c
@@ -19,24 +20,13 @@ def _to_int(val: object) -> int | None:
         return None
 
 
-def main() -> int:
-    if c.is_disabled():
-        c.allow()
-        return 0
+def _extract_read_request(
+    harness: str, payload: dict[str, Any]
+) -> tuple[str, int | None, int | None, int | None, str]:
+    """Normalize read arguments across Antigravity and Claude Code.
 
-    payload = c.read_stdin_json()
-    if payload is None:
-        c.allow()
-        return 0
-
-    harness = c.detect_harness(payload)
-    if harness is None:
-        c.allow()
-        return 0
-
-    cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
-    max_slice = c.env_int("CG_SHUNT_MAX_SLICE", c.DEFAULT_MAX_SLICE)
-
+    Returns (raw_path, start_line, requested_span, byte_offset, span_label).
+    """
     if harness == "antigravity":
         tool_call = payload.get("toolCall") or {}
         args = tool_call.get("args") or {}
@@ -44,14 +34,21 @@ def main() -> int:
         start_line = _to_int(args.get("StartLine"))
         end_line = _to_int(args.get("EndLine"))
         byte_offset = _to_int(args.get("ByteOffset"))
-        limit = None
-    else:
-        args = payload.get("tool_input") or {}
-        raw_path = args.get("file_path") or ""
-        start_line = _to_int(args.get("offset"))
-        end_line = None
-        byte_offset = None
-        limit = _to_int(args.get("limit"))
+        if end_line is not None:
+            effective_start = start_line if (start_line is not None and start_line > 0) else 1
+            return raw_path, start_line, max(0, end_line - effective_start + 1), byte_offset, "slice"
+        return raw_path, start_line, None, byte_offset, "slice"
+
+    args = payload.get("tool_input") or {}
+    raw_path = args.get("file_path") or ""
+    start_line = _to_int(args.get("offset"))
+    limit = _to_int(args.get("limit"))
+    return raw_path, start_line, limit, None, "limit"
+
+
+def handle(harness: str, payload: dict[str, Any], cwd: str | None) -> int:
+    max_slice = c.env_int("CG_SHUNT_MAX_SLICE", c.DEFAULT_MAX_SLICE)
+    raw_path, start_line, requested_span, byte_offset, span_label = _extract_read_request(harness, payload)
 
     if not isinstance(raw_path, str) or not raw_path.strip():
         c.allow()
@@ -71,62 +68,37 @@ def main() -> int:
         c.allow()
         return 0
 
+    # Bounded slice within max_slice is allowed without counting total lines.
+    if requested_span is not None and requested_span <= max_slice:
+        c.allow()
+        return 0
+
     threshold = c.threshold_for(path)
-
-    # Evaluate targeted slice reads first.
-    if harness == "antigravity":
-        if end_line is not None:
-            effective_start = start_line if (start_line is not None and start_line > 0) else 1
-            span = max(0, end_line - effective_start + 1)
-            if span <= max_slice:
-                c.allow()
-                return 0
-            lines = c.count_lines(path)
-            if lines <= threshold:
-                c.allow()
-                return 0
-            reason = c.build_redirect_reason(
-                harness=harness,
-                summary=f"Requested slice of {span} lines on {path.name} ({lines} lines total) exceeds max slice ({max_slice})",
-                cwd=cwd,
-                file_path=path,
-                source="read",
-            )
-            c.deny(harness, reason)
-            return 0
-        if start_line is not None and start_line > 1:
-            c.allow()
-            return 0
-    else:
-        if limit is not None:
-            if limit <= max_slice:
-                c.allow()
-                return 0
-            lines = c.count_lines(path)
-            if lines <= threshold:
-                c.allow()
-                return 0
-            reason = c.build_redirect_reason(
-                harness=harness,
-                summary=f"Requested limit of {limit} lines on {path.name} ({lines} lines total) exceeds max slice ({max_slice})",
-                cwd=cwd,
-                file_path=path,
-                source="read",
-            )
-            c.deny(harness, reason)
-            return 0
-        if start_line is not None and start_line > 1:
-            c.allow()
-            return 0
-
     lines = c.count_lines(path)
     if lines <= threshold:
         c.allow()
         return 0
 
+    if requested_span is not None:
+        summary = (
+            f"Requested {span_label} of {requested_span} lines on {path.name} "
+            f"({lines} lines total) exceeds max slice ({max_slice})"
+        )
+    elif start_line is not None and start_line > 1:
+        remaining = max(0, lines - start_line + 1)
+        if remaining <= max_slice:
+            c.allow()
+            return 0
+        summary = (
+            f"Open-ended read from line {start_line} on {path.name} "
+            f"would read {remaining} remaining lines ({lines} lines total; max slice: {max_slice})"
+        )
+    else:
+        summary = f"{path.name} has {lines} lines (threshold: {threshold})"
+
     reason = c.build_redirect_reason(
         harness=harness,
-        summary=f"{path.name} has {lines} lines (threshold: {threshold})",
+        summary=summary,
         cwd=cwd,
         file_path=path,
         source="read",
@@ -136,8 +108,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except Exception:  # noqa: BLE001 — fail open so a hook bug never blocks tool calls
-        c.allow()
-        sys.exit(0)
+    sys.exit(c.run_hook(handle))

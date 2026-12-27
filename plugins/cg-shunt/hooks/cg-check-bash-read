@@ -107,11 +107,31 @@ def _has_unquoted_pipe_or_redirect(seg: str) -> bool:
     return False
 
 
+def _parse_line_count(cmd_name: str, raw_n: str) -> tuple[str, int | None]:
+    raw_n = raw_n.strip()
+    if raw_n.startswith("+") and cmd_name == "tail":
+        try:
+            return "from_line", int(raw_n[1:])
+        except ValueError:
+            return "from_line", None
+    try:
+        return "lines", abs(int(raw_n))
+    except ValueError:
+        return "lines", None
+
+
+def _parse_byte_count(raw_c: str) -> int | None:
+    try:
+        return abs(int(raw_c.strip()))
+    except ValueError:
+        return None
+
+
 def _parse_head_tail(cmd_name: str, tokens: list[str]) -> tuple[str, int | None, list[str]]:
     """Parse head/tail flags.
 
     Returns (mode, count, files):
-      - mode == 'bytes': -c was used (small byte reads allowed)
+      - mode == 'bytes': -c was used (small byte reads allowed, huge byte dumps blocked)
       - mode == 'from_line': tail -n +K (reads from line K to EOF)
       - mode == 'lines': reads at most `count` lines (default 10)
     """
@@ -132,51 +152,15 @@ def _parse_head_tail(cmd_name: str, tokens: list[str]) -> tuple[str, int | None,
             i += 1
             continue
         if tok in {"-n", "--lines"} and i + 1 < len(tokens):
-            raw_n = tokens[i + 1].strip()
-            if raw_n.startswith("+") and cmd_name == "tail":
-                try:
-                    mode = "from_line"
-                    count = int(raw_n[1:])
-                except ValueError:
-                    count = None
-            else:
-                try:
-                    mode = "lines"
-                    count = abs(int(raw_n))
-                except ValueError:
-                    count = None
+            mode, count = _parse_line_count(cmd_name, tokens[i + 1])
             i += 2
             continue
         if tok.startswith("--lines="):
-            raw_n = tok.split("=", 1)[1].strip()
-            if raw_n.startswith("+") and cmd_name == "tail":
-                try:
-                    mode = "from_line"
-                    count = int(raw_n[1:])
-                except ValueError:
-                    count = None
-            else:
-                try:
-                    mode = "lines"
-                    count = abs(int(raw_n))
-                except ValueError:
-                    count = None
+            mode, count = _parse_line_count(cmd_name, tok.split("=", 1)[1])
             i += 1
             continue
         if tok.startswith("-n") and len(tok) > 2:
-            raw_n = tok[2:]
-            if raw_n.startswith("+") and cmd_name == "tail":
-                try:
-                    mode = "from_line"
-                    count = int(raw_n[1:])
-                except ValueError:
-                    count = None
-            else:
-                try:
-                    mode = "lines"
-                    count = abs(int(raw_n))
-                except ValueError:
-                    count = None
+            mode, count = _parse_line_count(cmd_name, tok[2:])
             i += 1
             continue
         if re.fullmatch(r"-\d+", tok):
@@ -186,18 +170,17 @@ def _parse_head_tail(cmd_name: str, tokens: list[str]) -> tuple[str, int | None,
             continue
         if tok in {"-c", "--bytes"}:
             mode = "bytes"
-            try:
-                count = abs(int(tokens[i + 1])) if i + 1 < len(tokens) else None
-            except ValueError:
-                count = None
+            count = _parse_byte_count(tokens[i + 1]) if i + 1 < len(tokens) else None
             i += 2
+            continue
+        if tok.startswith("--bytes="):
+            mode = "bytes"
+            count = _parse_byte_count(tok.split("=", 1)[1])
+            i += 1
             continue
         if tok.startswith("-c") and len(tok) > 2:
             mode = "bytes"
-            try:
-                count = abs(int(tok[2:]))
-            except ValueError:
-                count = None
+            count = _parse_byte_count(tok[2:])
             i += 1
             continue
         if tok.startswith("-"):
@@ -273,7 +256,8 @@ def _check_segment(seg: str, effective_cwd: str | None, harness: str) -> tuple[s
         mode, count, raw_files = _parse_head_tail(cmd_name, args)
         if not raw_files:
             return effective_cwd, None
-        if mode == "bytes" and count is not None and count <= 20000:
+        max_bytes = c.env_int("CG_SHUNT_MAX_BYTES", c.DEFAULT_MAX_BYTES)
+        if mode == "bytes" and count is not None and count <= max_bytes:
             return effective_cwd, None
         max_slice = c.env_int("CG_SHUNT_MAX_SLICE", c.DEFAULT_MAX_SLICE)
 
@@ -286,6 +270,16 @@ def _check_segment(seg: str, effective_cwd: str | None, harness: str) -> tuple[s
             if lines <= threshold:
                 continue
 
+            if mode == "bytes":
+                requested_label = f"{count} bytes" if count is not None else "unbounded bytes"
+                reason = c.build_redirect_reason(
+                    harness=harness,
+                    summary=f"`{cmd_name} -c` requested {requested_label} of {path.name} ({lines} lines total; max bytes: {max_bytes})",
+                    cwd=effective_cwd,
+                    file_path=path,
+                    source="bash",
+                )
+                return effective_cwd, reason
             if mode == "lines":
                 if count is not None and count <= max_slice:
                     continue
@@ -300,11 +294,12 @@ def _check_segment(seg: str, effective_cwd: str | None, harness: str) -> tuple[s
             if mode == "from_line":
                 start = count if (count is not None and count > 0) else 1
                 remaining = max(0, lines - start + 1)
-                if remaining <= threshold:
+                effective_limit = min(threshold, max_slice)
+                if remaining <= effective_limit:
                     continue
                 reason = c.build_redirect_reason(
                     harness=harness,
-                    summary=f"`{cmd_name} -n +{start}` would dump {remaining} lines of {path.name} (threshold: {threshold})",
+                    summary=f"`{cmd_name} -n +{start}` would dump {remaining} lines of {path.name} (limit: {effective_limit})",
                     cwd=effective_cwd,
                     file_path=path,
                     source="bash",
@@ -356,28 +351,13 @@ def _check_segment(seg: str, effective_cwd: str | None, harness: str) -> tuple[s
     return effective_cwd, None
 
 
-def main() -> int:
-    if c.is_disabled():
-        c.allow()
-        return 0
-
-    payload = c.read_stdin_json()
-    if payload is None:
-        c.allow()
-        return 0
-
-    harness = c.detect_harness(payload)
-    if harness is None:
-        c.allow()
-        return 0
-
-    cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+def handle(harness: str, payload: dict[str, object], cwd: str | None) -> int:
     if harness == "antigravity":
-        tool_call = payload.get("toolCall") or {}
-        args = tool_call.get("args") or {}
+        tool_call = payload.get("toolCall") if isinstance(payload.get("toolCall"), dict) else {}
+        args = tool_call.get("args") if isinstance(tool_call.get("args"), dict) else {}
         command = args.get("CommandLine") or ""
     else:
-        args = payload.get("tool_input") or {}
+        args = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
         command = args.get("command") or ""
 
     if not isinstance(command, str) or not command.strip():
@@ -396,8 +376,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except Exception:  # noqa: BLE001 — fail open so a hook bug never blocks tool calls
-        c.allow()
-        sys.exit(0)
+    sys.exit(c.run_hook(handle))

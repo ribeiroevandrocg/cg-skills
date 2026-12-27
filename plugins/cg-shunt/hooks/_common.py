@@ -6,12 +6,14 @@ import fnmatch
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 DEFAULT_MIN_LINES = 350
 DEFAULT_DOC_MIN_LINES = 800
 DEFAULT_MAX_SLICE = 500
+DEFAULT_MAX_BYTES = 20000
 MAX_STDIN_BYTES = 2 * 1024 * 1024
 
 DOC_EXTENSIONS = frozenset({".md", ".mdx", ".txt", ".rst"})
@@ -52,15 +54,18 @@ BINARY_EXTENSIONS = frozenset(
     }
 )
 
-EXEMPT_PATH_MARKERS = (
-    "/.gemini/",
-    "/.agents/",
-    "/.claude/",
-    "/.codex/",
-    "/.cursor/",
+EXEMPT_ABS_PREFIXES = (
     "/tmp/",
     "/private/tmp/",
     "/var/folders/",
+)
+
+EXEMPT_HOME_DIRS = (
+    ".gemini",
+    ".agents",
+    ".claude",
+    ".codex",
+    ".cursor",
 )
 
 
@@ -131,9 +136,16 @@ def resolve_path(raw_path: str, cwd: str | None) -> Path | None:
 
 def is_exempt_path(path: Path) -> bool:
     normalized = path.as_posix()
-    for marker in EXEMPT_PATH_MARKERS:
-        if marker in normalized:
-            return True
+    if any(normalized.startswith(prefix) for prefix in EXEMPT_ABS_PREFIXES):
+        return True
+
+    try:
+        home_prefix = Path.home().resolve().as_posix().rstrip("/")
+    except (OSError, RuntimeError):
+        home_prefix = os.path.expanduser("~").rstrip("/")
+
+    if any(normalized.startswith(f"{home_prefix}/{d}/") for d in EXEMPT_HOME_DIRS):
+        return True
 
     if path.suffix.lower() in BINARY_EXTENSIONS:
         return True
@@ -232,3 +244,27 @@ def build_redirect_reason(
         alternatives += " (Piped filters like `grep`/`rg` or small `head -n`/`tail -n` slices are allowed.)"
 
     return f"[cg-shunt] {summary}. {alternatives}"
+
+
+def run_hook(handler: Callable[[str, dict[str, Any], str | None], int]) -> int:
+    """Shared bootstrap and fail-open wrapper for PreToolUse hooks."""
+    try:
+        if is_disabled():
+            allow()
+            return 0
+
+        payload = read_stdin_json()
+        if payload is None:
+            allow()
+            return 0
+
+        harness = detect_harness(payload)
+        if harness is None:
+            allow()
+            return 0
+
+        cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+        return handler(harness, payload, cwd)
+    except Exception:  # noqa: BLE001 — fail open so a hook bug never blocks tool calls
+        allow()
+        return 0
