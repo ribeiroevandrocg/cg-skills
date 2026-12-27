@@ -106,17 +106,18 @@ copy_entries() {
   local src_dir="$1"
   local target_dir="$2"
   local kind="$3" # dir | file
+  local target_path
 
   [ -d "$src_dir" ] || return 0
   mkdir -p "$target_dir"
 
   for item in "$src_dir"/*; do
     if [ "$kind" = "dir" ] && [ -d "$item" ]; then
-      local target_path="$target_dir/$(basename "$item")"
+      target_path="$target_dir/${item##*/}"
       rm -rf "$target_path"
       cp -R "$item" "$target_path"
     elif [ "$kind" = "file" ] && [ -f "$item" ]; then
-      local target_path="$target_dir/$(basename "$item")"
+      target_path="$target_dir/${item##*/}"
       rm -rf "$target_path"
       cp "$item" "$target_path"
     fi
